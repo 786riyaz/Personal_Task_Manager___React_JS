@@ -58,7 +58,7 @@ export default function App() {
   const [currentDate, setCurrentDate] = useState(
     new Date().toISOString().split("T")[0]
   );
-  const [theme, setTheme] = useState("light");
+  const [theme, setTheme] = useState("purple");
   const [initialized, setInitialized] = useState(false);
 
   /* -----------------------------------------
@@ -67,7 +67,7 @@ export default function App() {
   useEffect(() => {
     let savedTheme = localStorage.getItem("theme");
     if (!["light", "dark", "purple"].includes(savedTheme)) {
-      savedTheme = "light";
+      savedTheme = "purple";
     }
     setTheme(savedTheme);
     applyThemeClass(savedTheme);
