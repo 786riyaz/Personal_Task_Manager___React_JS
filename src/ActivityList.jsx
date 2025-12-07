@@ -1,3 +1,4 @@
+// src/ActivityList.jsx
 import React from "react";
 import ActivityItem from "./ActivityItem";
 

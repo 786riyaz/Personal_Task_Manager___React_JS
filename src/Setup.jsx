@@ -1,12 +1,48 @@
-import React, { useState } from "react";
+// src/Setup.jsx
+import React, { useState, useMemo } from "react";
+import {
+  CATEGORY_ORDER,
+  getDailyMeta,
+  DEFAULT_DAILY_SET,
+  DEFAULT_WEEKLY_SET,
+} from "./activityConfig";
+import CategoryPill from "./CategoryPill";
 
-export default function Setup({ activities, setActivities }) {
+export default function Setup({
+  activities,
+  setActivities,
+  customMeta,
+  setCustomMeta,
+}) {
   const [dailyInput, setDailyInput] = useState("");
   const [weeklyInput, setWeeklyInput] = useState("");
   const [selectedDays, setSelectedDays] = useState([]);
 
+  // Edit state
+  const [editDaily, setEditDaily] = useState(null);
+  const [editDailyName, setEditDailyName] = useState("");
+  const [editDailyCategory, setEditDailyCategory] = useState(
+    "Other / Custom"
+  );
+  const [editDailyTime, setEditDailyTime] = useState("");
+
   const dayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
+  // -----------------------------------------
+  // DAILY: SORT BY TIME ONLY
+  // -----------------------------------------
+  const sortedDaily = useMemo(() => {
+    return [...activities.daily]
+      .map((name) => {
+        const meta = getDailyMeta(name, customMeta);
+        return { name, ...meta };
+      })
+      .sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+  }, [activities.daily, customMeta]);
+
+  // -----------------------------------------
+  // DAILY ADD
+  // -----------------------------------------
   const addDaily = () => {
     const name = dailyInput.trim();
     if (!name) return;
@@ -17,10 +53,72 @@ export default function Setup({ activities, setActivities }) {
         daily: [...activities.daily, name],
       });
     }
-
     setDailyInput("");
   };
 
+  // -----------------------------------------
+  // DAILY EDIT / DELETE
+  // -----------------------------------------
+  const startEditDaily = (name) => {
+    const meta = getDailyMeta(name, customMeta);
+    setEditDaily(name);
+    setEditDailyName(name);
+    setEditDailyCategory(meta.category || "Other / Custom");
+    setEditDailyTime(meta.time || "");
+  };
+
+  const saveDailyEdit = () => {
+    if (!editDaily || DEFAULT_DAILY_SET.has(editDaily)) return;
+    if (!editDailyName.trim()) return;
+
+    const newName = editDailyName.trim();
+
+    setActivities((prev) => ({
+      ...prev,
+      daily: prev.daily.map((d) => (d === editDaily ? newName : d)),
+    }));
+
+    setCustomMeta((prev) => {
+      const next = { ...prev };
+      if (editDaily !== newName) delete next[editDaily];
+      next[newName] = {
+        category: editDailyCategory,
+        time: editDailyTime,
+      };
+      return next;
+    });
+
+    setEditDaily(null);
+    setEditDailyName("");
+    setEditDailyCategory("Other / Custom");
+    setEditDailyTime("");
+  };
+
+  const cancelDailyEdit = () => {
+    setEditDaily(null);
+    setEditDailyName("");
+    setEditDailyCategory("Other / Custom");
+    setEditDailyTime("");
+  };
+
+  const deleteDaily = (name) => {
+    if (DEFAULT_DAILY_SET.has(name)) return;
+
+    setActivities((prev) => ({
+      ...prev,
+      daily: prev.daily.filter((d) => d !== name),
+    }));
+
+    setCustomMeta((prev) => {
+      const next = { ...prev };
+      delete next[name];
+      return next;
+    });
+  };
+
+  // -----------------------------------------
+  // WEEKLY ADD / DELETE
+  // -----------------------------------------
   const toggleDay = (day) => {
     setSelectedDays((prev) =>
       prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
@@ -31,7 +129,6 @@ export default function Setup({ activities, setActivities }) {
     const name = weeklyInput.trim();
     if (!name || selectedDays.length === 0) return;
 
-    // avoid duplicates by name
     if (!activities.weekly.some((w) => w.name === name)) {
       setActivities({
         ...activities,
@@ -43,11 +140,25 @@ export default function Setup({ activities, setActivities }) {
     setSelectedDays([]);
   };
 
+  const deleteWeekly = (name) => {
+    if (DEFAULT_WEEKLY_SET.has(name)) return;
+
+    setActivities((prev) => ({
+      ...prev,
+      weekly: prev.weekly.filter((w) => w.name !== name),
+    }));
+  };
+
+  // -----------------------------------------
+  // RENDER
+  // -----------------------------------------
   return (
     <div className="card">
       <h2>Setup Activities</h2>
 
-      <h3>Daily</h3>
+      {/* DAILY SETUP */}
+      <h3>Daily Activities</h3>
+
       <div className="form-row">
         <input
           className="input"
@@ -60,16 +171,119 @@ export default function Setup({ activities, setActivities }) {
         </button>
       </div>
 
-      <ul className="list small-list">
-        {activities.daily.map((d) => (
-          <li key={d}>• {d}</li>
-        ))}
-        {activities.daily.length === 0 && (
-          <li className="muted">No daily activities yet.</li>
-        )}
+      {/* SORTED DAILY LIST */}
+      <ul className="list small-list" style={{ marginTop: 10 }}>
+        {sortedDaily.map((item) => {
+          const name = item.name;
+          const isDefault = DEFAULT_DAILY_SET.has(name);
+          const isEditing = editDaily === name;
+
+          return (
+            <li
+              key={name}
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: "8px",
+                padding: "4px 0",
+              }}
+            >
+              {isEditing ? (
+                <div
+                  style={{
+                    width: "100%",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 6,
+                  }}
+                >
+                  <input
+                    className="input"
+                    value={editDailyName}
+                    onChange={(e) => setEditDailyName(e.target.value)}
+                  />
+
+                  <div className="form-row">
+                    <select
+                      className="input"
+                      value={editDailyCategory}
+                      onChange={(e) => setEditDailyCategory(e.target.value)}
+                    >
+                      {CATEGORY_ORDER.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+
+                    <input
+                      className="input"
+                      type="time"
+                      value={editDailyTime}
+                      onChange={(e) => setEditDailyTime(e.target.value)}
+                    />
+                  </div>
+
+                  <div style={{ display: "flex", gap: 6 }}>
+                    <button className="btn-small" onClick={saveDailyEdit}>
+                      Save
+                    </button>
+                    <button
+                      className="btn-small ghost"
+                      onClick={cancelDailyEdit}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {/* Unified layout: name (left), category (center), time (right) */}
+                  <div className="activity-row">
+                    <div className="activity-left">
+                      <span>{name}</span>
+                    </div>
+
+                    <div className="activity-center">
+                      <CategoryPill category={item.category} />
+                    </div>
+
+                    <div className="activity-right">
+                      {item.timeLabel && (
+                        <span className="time-pill tiny">
+                          {item.timeLabel}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {!isDefault && (
+                    <div style={{ display: "flex", gap: 6 }}>
+                      <button
+                        className="icon-btn"
+                        onClick={() => startEditDaily(name)}
+                      >
+                        ✎
+                      </button>
+                      <button
+                        className="icon-btn danger"
+                        onClick={() => deleteDaily(name)}
+                      >
+                        ✖
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+            </li>
+          );
+        })}
       </ul>
 
-      <h3>Weekly</h3>
+      {/* WEEKLY SETUP */}
+      <h3 style={{ marginTop: 16 }}>Weekly Activities</h3>
+
       <input
         className="input"
         value={weeklyInput}
@@ -81,10 +295,7 @@ export default function Setup({ activities, setActivities }) {
         {dayLabels.map((d) => (
           <button
             key={d}
-            type="button"
-            className={
-              "day-btn " + (selectedDays.includes(d) ? "active" : "")
-            }
+            className={selectedDays.includes(d) ? "day-btn active" : "day-btn"}
             onClick={() => toggleDay(d)}
           >
             {d}
@@ -92,20 +303,39 @@ export default function Setup({ activities, setActivities }) {
         ))}
       </div>
 
-      <button className="btn" type="button" onClick={addWeekly}>
-        Add Weekly
+      <button className="btn" onClick={addWeekly}>
+        Add Weekly Activity
       </button>
 
       <ul className="list small-list">
-        {activities.weekly.map((w) => (
-          <li key={w.name}>
-            • {w.name}{" "}
-            <span className="muted">({(w.days || []).join(", ")})</span>
-          </li>
-        ))}
-        {activities.weekly.length === 0 && (
-          <li className="muted">No weekly activities yet.</li>
-        )}
+        {activities.weekly.map((w) => {
+          const isDefault = DEFAULT_WEEKLY_SET.has(w.name);
+
+          return (
+            <li
+              key={w.name}
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <span>
+                {w.name}{" "}
+                <span className="muted">({(w.days || []).join(", ")})</span>
+              </span>
+
+              {!isDefault && (
+                <button
+                  className="icon-btn danger"
+                  onClick={() => deleteWeekly(w.name)}
+                >
+                  ✖
+                </button>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
