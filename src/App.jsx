@@ -24,8 +24,8 @@ export default function App() {
   const [activities, setActivities] = useState({ daily: [], weekly: [] });
   const [history, setHistory] = useState({});
   const [currentDate, setCurrentDate] = useState(
-    new Date().toISOString().split("T")[0]
-  );
+  new Date().toLocaleDateString("en-CA")
+);
   const [theme, setTheme] = useState("purple");
   const [initialized, setInitialized] = useState(false);
 

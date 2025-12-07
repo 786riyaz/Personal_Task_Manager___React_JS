@@ -19,7 +19,9 @@ export default function Tracker({
   const weekly = history[currentDate]?.weekly || {};
 
   const goToday = () => {
-    setCurrentDate(new Date().toISOString().split("T")[0]);
+    // setCurrentDate(new Date().toISOString().split("T")[0]);
+    setCurrentDate(new Date().toLocaleDateString("en-CA"));
+    console.log("goToday clicked", currentDate);
   };
 
   const goPrev = () => {

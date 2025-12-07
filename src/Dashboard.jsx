@@ -94,9 +94,7 @@ export default function Dashboard({ activities, history, customMeta }) {
           {/* DETAILS COLUMN */}
           <div className="details">
             {!selected && (
-              <p className="muted">
-                Select any date to see activity details.
-              </p>
+              <p className="muted">Select any date to see activity details.</p>
             )}
 
             {selected && (
@@ -104,16 +102,16 @@ export default function Dashboard({ activities, history, customMeta }) {
                 <h3 className="detail-date">{formatDate(selected)}</h3>
 
                 {/* DAILY DETAILS */}
-                <div className="detail-section">
-                  <h4 className="detail-section-title">Daily Activities</h4>
-                  <ul className="detail-section-list">
+                <div className="detail-block">
+                  <h4 className="detail-block-title">Daily Tasks</h4>
+
+                  <ul className="detail-block-list">
                     {activities.daily.map((name) => {
                       const done = !!selectedDaily[name];
                       const meta = getDailyMeta(name, customMeta);
 
                       return (
                         <li key={name} className="detail-row">
-                          {/* LEFT: unified layout (name, category, time) */}
                           <div className="activity-row">
                             <div className="activity-left">
                               <span
@@ -136,11 +134,8 @@ export default function Dashboard({ activities, history, customMeta }) {
                             </div>
                           </div>
 
-                          {/* RIGHT: status */}
                           <span
-                            className={`status-pill ${
-                              done ? "ok" : "miss"
-                            }`}
+                            className={`status-pill ${done ? "ok" : "miss"}`}
                           >
                             {done ? "Done" : "Missed"}
                           </span>
@@ -151,18 +146,16 @@ export default function Dashboard({ activities, history, customMeta }) {
                 </div>
 
                 {/* WEEKLY DETAILS */}
-                <div className="detail-section">
-                  <h4 className="detail-section-title">
-                    Weekly Activities
-                  </h4>
-                  <ul className="detail-section-list">
+                <div className="detail-block">
+                  <h4 className="detail-block-title">Weekly Tasks</h4>
+
+                  <ul className="detail-block-list">
                     {activities.weekly.map((w) => {
                       const done = !!selectedWeekly[w.name];
                       const meta = getWeeklyMeta(w.name);
 
                       return (
                         <li key={w.name} className="detail-row">
-                          {/* LEFT: unified layout (name, category, time) */}
                           <div className="activity-row">
                             <div className="activity-left">
                               <span
@@ -185,11 +178,8 @@ export default function Dashboard({ activities, history, customMeta }) {
                             </div>
                           </div>
 
-                          {/* RIGHT: status */}
                           <span
-                            className={`status-pill ${
-                              done ? "ok" : "miss"
-                            }`}
+                            className={`status-pill ${done ? "ok" : "miss"}`}
                           >
                             {done ? "Done" : "Missed"}
                           </span>

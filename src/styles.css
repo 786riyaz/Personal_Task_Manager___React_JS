@@ -1116,3 +1116,35 @@ body.theme-purple .time-pill {
   font-size: 0.7rem;
   padding: 2px 5px;
 }
+
+/* =========================================
+   CLEAN SEPARATION OF DAILY / WEEKLY BLOCKS
+========================================= */
+
+.detail-block {
+  margin-bottom: 22px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.detail-block:last-child {
+  border-bottom: none;
+}
+
+.detail-block-title {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 8px 0;
+  padding-left: 2px;
+  color: var(--accent-light);
+}
+
+.detail-block-list {
+  list-style: none;
+  padding-left: 0;
+  margin: 0;
+}
+
+.detail-block-list li {
+  padding: 6px 0;
+}
