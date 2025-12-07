@@ -1,5 +1,7 @@
 // src/Tracker.jsx
 import React from "react";
+import { getDailyMeta, getWeeklyMeta } from "./activityConfig";
+import CategoryPill from "./CategoryPill";
 
 export default function Tracker({
   activities,
@@ -7,6 +9,7 @@ export default function Tracker({
   currentDate,
   setCurrentDate,
   updateDayStatus,
+  customMeta,
 }) {
   const dayName = new Date(currentDate).toLocaleDateString("en-US", {
     weekday: "short",
@@ -82,21 +85,41 @@ export default function Tracker({
 
       {activities.daily.map((name) => {
         const done = !!daily[name];
+        const meta = getDailyMeta(name, customMeta);
+
         return (
           <label
             key={name}
             className={`check-row ${done ? "checked" : ""}`}
           >
-            <input
-              type="checkbox"
-              className="check-hidden"
-              checked={done}
-              onChange={(e) =>
-                updateDayStatus("daily", name, e.target.checked)
-              }
-            />
+            <div className="activity-row">
+              {/* LEFT: checkbox + name */}
+              <div className="activity-left">
+                <input
+                  type="checkbox"
+                  className="check-hidden"
+                  checked={done}
+                  onChange={(e) =>
+                    updateDayStatus("daily", name, e.target.checked)
+                  }
+                />
+                <span className={done ? "done-text" : "miss-text"}>
+                  {name}
+                </span>
+              </div>
 
-            <span className={done ? "done-text" : "miss-text"}>{name}</span>
+              {/* CENTER: category pill */}
+              <div className="activity-center">
+                <CategoryPill category={meta.category} />
+              </div>
+
+              {/* RIGHT: time */}
+              <div className="activity-right">
+                {meta.timeLabel && (
+                  <span className="time-pill">{meta.timeLabel}</span>
+                )}
+              </div>
+            </div>
           </label>
         );
       })}
@@ -110,23 +133,41 @@ export default function Tracker({
 
       {todaysWeekly.map((w) => {
         const done = !!weekly[w.name];
+        const meta = getWeeklyMeta(w.name);
+
         return (
           <label
             key={w.name}
             className={`check-row ${done ? "checked" : ""}`}
           >
-            <input
-              type="checkbox"
-              className="check-hidden"
-              checked={done}
-              onChange={(e) =>
-                updateDayStatus("weekly", w.name, e.target.checked)
-              }
-            />
+            <div className="activity-row">
+              {/* LEFT: checkbox + name */}
+              <div className="activity-left">
+                <input
+                  type="checkbox"
+                  className="check-hidden"
+                  checked={done}
+                  onChange={(e) =>
+                    updateDayStatus("weekly", w.name, e.target.checked)
+                  }
+                />
+                <span className={done ? "done-text" : "miss-text"}>
+                  {w.name}
+                </span>
+              </div>
 
-            <span className={done ? "done-text" : "miss-text"}>
-              {w.name}
-            </span>
+              {/* CENTER: category pill */}
+              <div className="activity-center">
+                <CategoryPill category={meta.category} />
+              </div>
+
+              {/* RIGHT: (weekly usually has no time, but kept for consistency) */}
+              <div className="activity-right">
+                {meta.timeLabel && (
+                  <span className="time-pill">{meta.timeLabel}</span>
+                )}
+              </div>
+            </div>
           </label>
         );
       })}

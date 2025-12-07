@@ -1,13 +1,14 @@
 // src/MonthView.jsx
 import React, { useState, useMemo } from "react";
+import { getDailyMeta, getWeeklyMeta } from "./activityConfig";
+import CategoryPill from "./CategoryPill";
 
-export default function MonthView({ activities, history }) {
+export default function MonthView({ activities, history, customMeta }) {
   const [month, setMonth] = useState(() => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
   });
 
-  /** Combine daily + weekly into one list */
   const allActivities = useMemo(() => {
     return [
       ...activities.daily.map((name) => ({ type: "daily", name })),
@@ -15,7 +16,6 @@ export default function MonthView({ activities, history }) {
     ];
   }, [activities]);
 
-  /** Generate days for selected month */
   const daysInMonth = useMemo(() => {
     if (!month) return [];
 
@@ -24,25 +24,20 @@ export default function MonthView({ activities, history }) {
 
     const arr = [];
     for (let d = 1; d <= totalDays; d++) {
-      const dateStr = `${year}-${String(monthNum).padStart(2, "0")}-${String(
-        d
-      ).padStart(2, "0")}`;
+      const dateStr = `${year}-${String(monthNum).padStart(
+        2,
+        "0"
+      )}-${String(d).padStart(2, "0")}`;
 
       arr.push({
         key: dateStr,
-        label: String(d).padStart(2, "0"), // 🔥 Only show day number
+        label: String(d).padStart(2, "0"),
       });
     }
 
     return arr;
   }, [month]);
 
-  /**
-   * Returns:
-   * 1 = Done
-   * 0 = Missed
-   * null = No data
-   */
   const getValue = (date, activity) => {
     const entry = history[date];
     if (!entry) return null;
@@ -62,7 +57,6 @@ export default function MonthView({ activities, history }) {
     <div className="card">
       <h2>Month View</h2>
 
-      {/* Month Picker */}
       <div className="month-picker">
         <label>Select Month:</label>
         <input
@@ -73,14 +67,11 @@ export default function MonthView({ activities, history }) {
         />
       </div>
 
-      {/* Grid */}
       <div className="month-grid-wrapper">
         <table className="month-grid">
           <thead>
             <tr>
               <th className="sticky-col">Activity</th>
-
-              {/* 🔥 Only Day Numbers */}
               {daysInMonth.map((d) => (
                 <th key={d.key}>{d.label}</th>
               ))}
@@ -88,29 +79,55 @@ export default function MonthView({ activities, history }) {
           </thead>
 
           <tbody>
-            {allActivities.map((act) => (
-              <tr key={act.name}>
-                <td className="sticky-col">{act.name}</td>
+            {allActivities.map((act) => {
+              const meta =
+                act.type === "daily"
+                  ? getDailyMeta(act.name, customMeta)
+                  : getWeeklyMeta(act.name);
 
-                {daysInMonth.map((d) => {
-                  const v = getValue(d.key, act);
+              return (
+                <tr key={act.name}>
+                  <td className="sticky-col">
+                    {/* Left side uses the same activity-row layout (no status) */}
+                    <div className="activity-row">
+                      <div className="activity-left">
+                        <span>{act.name}</span>
+                      </div>
 
-                  return (
-                    <td key={d.key}>
-                      <div
-                        className={
-                          v === 1
-                            ? "cell-box cell-done"
-                            : v === 0
-                            ? "cell-box cell-miss"
-                            : "cell-box cell-empty"
-                        }
-                      ></div>
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
+                      <div className="activity-center">
+                        <CategoryPill category={meta.category} />
+                      </div>
+
+                      <div className="activity-right">
+                        {meta.timeLabel && (
+                          <span className="time-pill tiny">
+                            {meta.timeLabel}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </td>
+
+                  {daysInMonth.map((d) => {
+                    const v = getValue(d.key, act);
+
+                    return (
+                      <td key={d.key}>
+                        <div
+                          className={
+                            v === 1
+                              ? "cell-box cell-done"
+                              : v === 0
+                              ? "cell-box cell-miss"
+                              : "cell-box cell-empty"
+                          }
+                        ></div>
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
 
             {allActivities.length === 0 && (
               <tr>

@@ -1,14 +1,16 @@
 // src/Dashboard.jsx
 import React, { useState, useMemo } from "react";
+import { getDailyMeta, getWeeklyMeta } from "./activityConfig";
+import CategoryPill from "./CategoryPill";
 
-export default function Dashboard({ activities, history }) {
+export default function Dashboard({ activities, history, customMeta }) {
   const [selected, setSelected] = useState(null);
 
   const dates = Object.keys(history).sort((a, b) => b.localeCompare(a));
 
   const formatDate = (dateString) => {
     const d = new Date(dateString);
-    if (isNaN(d)) return dateString;
+    if (Number.isNaN(d.getTime())) return dateString;
     return d.toLocaleDateString("en-GB", {
       weekday: "short",
       day: "2-digit",
@@ -57,12 +59,10 @@ export default function Dashboard({ activities, history }) {
         </div>
       </div>
 
-      {/* NO HISTORY */}
       {dates.length === 0 && (
         <p className="muted">No history yet. Start tracking activities.</p>
       )}
 
-      {/* MAIN GRID */}
       {dates.length > 0 && (
         <div className="dashboard">
           {/* DATE LIST COLUMN */}
@@ -94,7 +94,9 @@ export default function Dashboard({ activities, history }) {
           {/* DETAILS COLUMN */}
           <div className="details">
             {!selected && (
-              <p className="muted">Select any date to see activity details.</p>
+              <p className="muted">
+                Select any date to see activity details.
+              </p>
             )}
 
             {selected && (
@@ -107,11 +109,34 @@ export default function Dashboard({ activities, history }) {
                   <ul className="detail-section-list">
                     {activities.daily.map((name) => {
                       const done = !!selectedDaily[name];
+                      const meta = getDailyMeta(name, customMeta);
+
                       return (
                         <li key={name} className="detail-row">
-                          <span className={done ? "done-text" : "miss-text"}>
-                            {name}
-                          </span>
+                          {/* LEFT: unified layout (name, category, time) */}
+                          <div className="activity-row">
+                            <div className="activity-left">
+                              <span
+                                className={done ? "done-text" : "miss-text"}
+                              >
+                                {name}
+                              </span>
+                            </div>
+
+                            <div className="activity-center">
+                              <CategoryPill category={meta.category} />
+                            </div>
+
+                            <div className="activity-right">
+                              {meta.timeLabel && (
+                                <span className="time-pill">
+                                  {meta.timeLabel}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* RIGHT: status */}
                           <span
                             className={`status-pill ${
                               done ? "ok" : "miss"
@@ -127,15 +152,40 @@ export default function Dashboard({ activities, history }) {
 
                 {/* WEEKLY DETAILS */}
                 <div className="detail-section">
-                  <h4 className="detail-section-title">Weekly Activities</h4>
+                  <h4 className="detail-section-title">
+                    Weekly Activities
+                  </h4>
                   <ul className="detail-section-list">
                     {activities.weekly.map((w) => {
                       const done = !!selectedWeekly[w.name];
+                      const meta = getWeeklyMeta(w.name);
+
                       return (
                         <li key={w.name} className="detail-row">
-                          <span className={done ? "done-text" : "miss-text"}>
-                            {w.name}
-                          </span>
+                          {/* LEFT: unified layout (name, category, time) */}
+                          <div className="activity-row">
+                            <div className="activity-left">
+                              <span
+                                className={done ? "done-text" : "miss-text"}
+                              >
+                                {w.name}
+                              </span>
+                            </div>
+
+                            <div className="activity-center">
+                              <CategoryPill category={meta.category} />
+                            </div>
+
+                            <div className="activity-right">
+                              {meta.timeLabel && (
+                                <span className="time-pill">
+                                  {meta.timeLabel}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* RIGHT: status */}
                           <span
                             className={`status-pill ${
                               done ? "ok" : "miss"

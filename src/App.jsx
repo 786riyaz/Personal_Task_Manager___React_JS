@@ -8,42 +8,10 @@ import Dashboard from "./Dashboard.jsx";
 import Setup from "./Setup.jsx";
 import MonthView from "./MonthView.jsx";
 
-const DEFAULT_DAILY = [
-  "Fajr Salah",
-  "Exercise (30 min)",
-  "Quran & Islamic Learning",
-  "Car Driving Practice",
-  "Breakfast & Ready",
-  "Programming Technology Learning",
-  "Aptitude Learning",
-  "Dhuhr Salah",
-  "English Learning (Interview Prep)",
-  "Programming Projects / Revision",
-  "Asr Salah",
-  "Family & Friends Time",
-  "Maghrib Salah",
-  "Mock Interview / Speaking Practice",
-  "Isha Salah",
-  "Family Time / Dinner",
-  "End of Day Reflection & Journaling",
-  "Sleep (on time)",
-];
-
-const DEFAULT_WEEKLY = [
-  { name: "Programming Technology + English Grammar", days: ["Mon"] },
-  { name: "Aptitude Practice + Mock Interviews", days: ["Tue"] },
-  { name: "Programming Concepts (New Tech) + Vocabulary", days: ["Wed"] },
-  { name: "Aptitude Tests + Speaking Practice", days: ["Thu"] },
-  {
-    name: "Programming Projects + Jumu’ah & Islamic Studies",
-    days: ["Fri"],
-  },
-  { name: "English Mock Interviews + Programming Revision", days: ["Sat"] },
-  { name: "Family & Friends + Planning", days: ["Sun"] },
-  { name: "Habit Tracking Review", days: ["Sun"] },
-  { name: "Diverse Content (Podcast / Book)", days: ["Sun"] },
-  { name: "Networking / Developer Community", days: ["Sun"] },
-];
+import {
+  DEFAULT_DAILY_NAMES,
+  DEFAULT_WEEKLY_ITEMS,
+} from "./activityConfig";
 
 const THEME_CLASSES = ["theme-light", "theme-dark", "theme-purple"];
 
@@ -61,19 +29,25 @@ export default function App() {
   const [theme, setTheme] = useState("purple");
   const [initialized, setInitialized] = useState(false);
 
-  /* -----------------------------------------
-      INITIAL LOAD
-  ----------------------------------------- */
+  // per-activity overrides: { name: { time, category } }
+  const [customMeta, setCustomMeta] = useState({});
+
+  // -----------------------------
+  // INITIAL LOAD
+  // -----------------------------
   useEffect(() => {
+    // Theme
     let savedTheme = localStorage.getItem("theme");
     if (!["light", "dark", "purple"].includes(savedTheme)) {
-      savedTheme = "purple";
+      savedTheme = "purple"; // default = purple
     }
     setTheme(savedTheme);
     applyThemeClass(savedTheme);
 
     const normalizeDaily = (arr) =>
-      (arr || []).map((x) => (typeof x === "string" ? x : x?.name)).filter(Boolean);
+      (arr || [])
+        .map((x) => (typeof x === "string" ? x : x?.name))
+        .filter(Boolean);
 
     const normalizeWeekly = (arr) =>
       (arr || [])
@@ -85,22 +59,29 @@ export default function App() {
 
     if (!saved) {
       loaded = {
-        daily: [...DEFAULT_DAILY],
-        weekly: [...DEFAULT_WEEKLY],
+        daily: [...DEFAULT_DAILY_NAMES],
+        weekly: [...DEFAULT_WEEKLY_ITEMS],
       };
     } else {
       const parsed = JSON.parse(saved);
+
+      const mergedDaily = [
+        ...DEFAULT_DAILY_NAMES,
+        ...normalizeDaily(parsed.daily).filter(
+          (d) => !DEFAULT_DAILY_NAMES.includes(d)
+        ),
+      ];
+
+      const mergedWeekly = [
+        ...DEFAULT_WEEKLY_ITEMS,
+        ...normalizeWeekly(parsed.weekly).filter(
+          (w) => !DEFAULT_WEEKLY_ITEMS.some((dw) => dw.name === w.name)
+        ),
+      ];
+
       loaded = {
-        daily: [
-          ...DEFAULT_DAILY,
-          ...normalizeDaily(parsed.daily).filter((d) => !DEFAULT_DAILY.includes(d)),
-        ],
-        weekly: [
-          ...DEFAULT_WEEKLY,
-          ...normalizeWeekly(parsed.weekly).filter(
-            (w) => !DEFAULT_WEEKLY.some((dw) => dw.name === w.name)
-          ),
-        ],
+        daily: mergedDaily,
+        weekly: mergedWeekly,
       };
     }
 
@@ -109,28 +90,39 @@ export default function App() {
     const savedHistory = localStorage.getItem("activity_history");
     setHistory(savedHistory ? JSON.parse(savedHistory) : {});
 
+    const savedMeta = localStorage.getItem("activity_meta");
+    setCustomMeta(savedMeta ? JSON.parse(savedMeta) : {});
+
     setInitialized(true);
   }, []);
 
-  /* -----------------------------------------
-      SAVE ACTIVITIES
-  ----------------------------------------- */
+  // -----------------------------
+  // SAVE ACTIVITIES
+  // -----------------------------
   useEffect(() => {
     if (!initialized) return;
     localStorage.setItem("activities", JSON.stringify(activities));
   }, [activities, initialized]);
 
-  /* -----------------------------------------
-      SAVE HISTORY
-  ----------------------------------------- */
+  // -----------------------------
+  // SAVE HISTORY
+  // -----------------------------
   useEffect(() => {
     if (!initialized) return;
     localStorage.setItem("activity_history", JSON.stringify(history));
   }, [history, initialized]);
 
-  /* -----------------------------------------
-      TOGGLE CHECKBOX
-  ----------------------------------------- */
+  // -----------------------------
+  // SAVE CUSTOM META
+  // -----------------------------
+  useEffect(() => {
+    if (!initialized) return;
+    localStorage.setItem("activity_meta", JSON.stringify(customMeta));
+  }, [customMeta, initialized]);
+
+  // -----------------------------
+  // TOGGLE CHECKBOX
+  // -----------------------------
   const updateDayStatus = (type, name, value) => {
     setHistory((prev) => {
       const old = prev[currentDate] || { daily: {}, weekly: {} };
@@ -145,9 +137,9 @@ export default function App() {
     });
   };
 
-  /* -----------------------------------------
-      SWITCH THEME
-  ----------------------------------------- */
+  // -----------------------------
+  // SWITCH THEME
+  // -----------------------------
   const toggleTheme = () => {
     const order = ["light", "dark", "purple"];
     const next = order[(order.indexOf(theme) + 1) % order.length];
@@ -159,13 +151,14 @@ export default function App() {
   const themeLabel =
     theme === "light" ? "☀ Light" : theme === "dark" ? "🌙 Dark" : "💜 Purple";
 
-  /* -----------------------------------------
-      EXPORT / IMPORT
-  ----------------------------------------- */
+  // -----------------------------
+  // EXPORT / IMPORT
+  // -----------------------------
   const exportBackup = () => {
     const data = {
       activities,
       history,
+      customMeta,
       exportedAt: new Date().toISOString(),
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], {
@@ -188,6 +181,7 @@ export default function App() {
         const json = JSON.parse(x.target.result);
         setActivities(json.activities || {});
         setHistory(json.history || {});
+        setCustomMeta(json.customMeta || {});
         alert("Backup restored!");
       } catch {
         alert("Invalid backup file.");
@@ -196,9 +190,9 @@ export default function App() {
     reader.readAsText(file);
   };
 
-  /* -----------------------------------------
-      RENDER
-  ----------------------------------------- */
+  // -----------------------------
+  // RENDER
+  // -----------------------------
   return (
     <div className="app-shell">
       {/* HEADER */}
@@ -246,23 +240,41 @@ export default function App() {
                 currentDate={currentDate}
                 setCurrentDate={setCurrentDate}
                 updateDayStatus={updateDayStatus}
+                customMeta={customMeta}
               />
             }
           />
           <Route
             path="/dashboard"
-            element={<Dashboard activities={activities} history={history} />}
+            element={
+              <Dashboard
+                activities={activities}
+                history={history}
+                customMeta={customMeta}
+              />
+            }
           />
           <Route
             path="/setup"
-            element={<Setup activities={activities} setActivities={setActivities} />}
+            element={
+              <Setup
+                activities={activities}
+                setActivities={setActivities}
+                customMeta={customMeta}
+                setCustomMeta={setCustomMeta}
+              />
+            }
           />
           <Route
             path="/month-view"
-            element={<MonthView activities={activities} history={history} />}
+            element={
+              <MonthView
+                activities={activities}
+                history={history}
+                customMeta={customMeta}
+              />
+            }
           />
-
-          {/* Redirect unknown routes */}
           <Route path="*" element={<Navigate to="/tracker" replace />} />
         </Routes>
       </main>

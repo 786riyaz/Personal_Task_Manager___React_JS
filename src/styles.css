@@ -925,3 +925,194 @@ body.theme-purple .cell-miss {
     transform: translateY(0) scale(1);
   }
 }
+
+.cat-pill {
+  display: inline-block;
+  padding: 2px 6px;
+  font-size: 0.65rem;
+  border-radius: 6px;
+  color: white;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  opacity: 0.85;
+}
+.track-row-title,
+.detail-title-row,
+.month-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* =========================================
+   CATEGORY PILL + TITLE ROWS
+========================================= */
+
+.cat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #f9fafb;
+  opacity: 0.9;
+}
+
+.cat-pill-icon {
+  font-size: 0.7rem;
+}
+
+.cat-pill-text {
+  white-space: nowrap;
+}
+
+.setup-row-main,
+.track-row-title,
+.detail-title-row,
+.month-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* =========================================
+   TRACKER ROW LAYOUT (time on right)
+========================================= */
+
+.check-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.check-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* time pill (used in tracker, dashboard, month view) */
+.time-pill {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  background: rgba(148, 163, 184, 0.22);
+  color: #0f172a;
+  white-space: nowrap;
+}
+
+.time-pill.tiny {
+  font-size: 0.7rem;
+  padding: 2px 6px;
+}
+
+body.theme-dark .time-pill,
+body.theme-purple .time-pill {
+  background: rgba(15, 23, 42, 0.9);
+  color: var(--text-light);
+}
+
+/* =========================================
+   DASHBOARD DETAIL ROW RIGHT SIDE
+========================================= */
+
+.detail-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* =========================================
+   MONTH VIEW CELL BOXES (already used)
+   (In case missing)
+========================================= */
+
+.month-grid-wrapper {
+  margin-top: 10px;
+  overflow: auto;
+}
+
+.month-grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+}
+
+.month-grid th,
+.month-grid td {
+  border: 1px solid var(--border);
+  padding: 4px;
+  text-align: center;
+}
+
+.sticky-col {
+  position: sticky;
+  left: 0;
+  background: var(--card-bg);
+  z-index: 1;
+  text-align: left;
+}
+
+.cell-box {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  margin: 0 auto;
+}
+
+.cell-done {
+  background: linear-gradient(135deg, #16a34a, #22c55e);
+}
+
+.cell-miss {
+  background: linear-gradient(135deg, #b91c1c, #ef4444);
+}
+
+.cell-empty {
+  background: transparent;
+}
+
+.activity-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 10px;
+}
+
+.activity-left {
+  flex: 1;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.activity-center {
+  flex: 0 0 160px; /* fixed width section for category pill */
+  display: flex;
+  justify-content: center;
+}
+
+.activity-right {
+  flex: 0 0 80px;
+  text-align: right;
+}
+
+/* Improve time pill alignment */
+.time-pill {
+  font-size: 0.78rem;
+  padding: 3px 6px;
+  border-radius: 6px;
+  opacity: 0.9;
+}
+
+.tiny.time-pill {
+  font-size: 0.7rem;
+  padding: 2px 5px;
+}
