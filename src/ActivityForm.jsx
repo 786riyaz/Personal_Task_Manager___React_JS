@@ -1,3 +1,4 @@
+// src/ActivityForm.jsx
 import React, { useState } from "react";
 
 export default function ActivityForm({ addActivity }) {

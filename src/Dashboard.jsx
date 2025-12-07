@@ -1,3 +1,4 @@
+// src/Dashboard.jsx
 import React, { useState } from "react";
 
 export default function Dashboard({ activities, history }) {

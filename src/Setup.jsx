@@ -1,3 +1,4 @@
+// src/Setup.jsx
 import React, { useState } from "react";
 
 export default function Setup({ activities, setActivities }) {
