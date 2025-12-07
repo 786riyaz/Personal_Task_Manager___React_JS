@@ -44,6 +44,7 @@ export default function Tracker({
     <div className="card">
       <h2>Tracker</h2>
 
+      {/* DATE CONTROLS */}
       <div className="date-controls">
         <button className="icon-btn" onClick={goPrev}>
           ◀
@@ -76,15 +77,16 @@ export default function Tracker({
         </button>
       </div>
 
+      {/* DAILY ACTIVITIES */}
       <h3>Daily Activities</h3>
+
       {activities.daily.map((name) => {
         const done = !!daily[name];
         return (
           <label
-            className={`check-row ${done ? "checked" : ""}`}
             key={name}
+            className={`check-row ${done ? "checked" : ""}`}
           >
-            {/* Hidden checkbox (Option B) */}
             <input
               type="checkbox"
               className="check-hidden"
@@ -93,12 +95,15 @@ export default function Tracker({
                 updateDayStatus("daily", name, e.target.checked)
               }
             />
+
             <span className={done ? "done-text" : "miss-text"}>{name}</span>
           </label>
         );
       })}
 
+      {/* WEEKLY ACTIVITIES */}
       <h3>Weekly ({dayName})</h3>
+
       {todaysWeekly.length === 0 && (
         <p className="muted">No weekly activities scheduled for {dayName}.</p>
       )}
@@ -107,8 +112,8 @@ export default function Tracker({
         const done = !!weekly[w.name];
         return (
           <label
-            className={`check-row ${done ? "checked" : ""}`}
             key={w.name}
+            className={`check-row ${done ? "checked" : ""}`}
           >
             <input
               type="checkbox"
@@ -118,7 +123,10 @@ export default function Tracker({
                 updateDayStatus("weekly", w.name, e.target.checked)
               }
             />
-            <span className={done ? "done-text" : "miss-text"}>{w.name}</span>
+
+            <span className={done ? "done-text" : "miss-text"}>
+              {w.name}
+            </span>
           </label>
         );
       })}

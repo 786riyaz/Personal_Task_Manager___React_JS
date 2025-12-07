@@ -61,7 +61,7 @@ body.theme-dark {
   --shadow-soft: 0 18px 45px rgba(15, 23, 42, 0.9);
 }
 
-/* -------- BOLD PURPLE THEME (Option C) -------- */
+/* -------- BOLD PURPLE THEME -------- */
 body.theme-purple {
   --bg: #1c022d;
   --bg-gradient: radial-gradient(circle at top left, #4c1d95, #1c022d 55%);
@@ -90,7 +90,7 @@ body {
   padding: 20px 16px 40px;
 }
 
-/* GRID LAYOUT */
+/* GRID LAYOUT FOR PAGES */
 .layout {
   display: grid;
   gap: 20px;
@@ -99,7 +99,7 @@ body {
 
 @media (min-width: 900px) {
   .layout {
-    grid-template-columns: 1.1fr 1.2fr;
+    grid-template-columns: 1fr;
   }
 }
 
@@ -222,8 +222,18 @@ button:active,
   background: rgba(148, 163, 184, 0.15);
 }
 
+/* danger icon button (delete etc.) */
+.icon-btn.danger {
+  background: rgba(248, 113, 113, 0.1);
+  border-color: rgba(248, 113, 113, 0.6);
+}
+
+.icon-btn.danger:hover {
+  background: rgba(239, 68, 68, 0.18);
+}
+
 /* ==========================================================
-   TOP NAV TABS
+   TOP NAV TABS (React Router NavLink)
 ========================================================== */
 
 .top-nav {
@@ -235,25 +245,29 @@ button:active,
   margin-top: 12px;
 }
 
-.top-nav button {
+/* NavLink renders as <a> by default */
+.top-nav a {
+  text-decoration: none;
   background: transparent;
   color: var(--text-light);
   padding: 6px 16px;
   border-radius: 999px;
   box-shadow: none;
+  font-size: 0.88rem;
 }
 
-.top-nav button:hover {
+.top-nav a:hover {
   background: rgba(148, 163, 184, 0.12);
 }
 
+/* active route */
 .top-nav .active {
   background: #fff;
   color: #111827;
   box-shadow: 0 10px 22px rgba(15, 23, 42, 0.28);
 }
 
-/* in dark/purple, adjust active tab */
+/* dark/purple active adjustment */
 body.theme-dark .top-nav .active,
 body.theme-purple .top-nav .active {
   background: var(--accent);
@@ -322,7 +336,7 @@ body.theme-purple .input {
 }
 
 /* ==========================================================
-   LISTS & SIMPLE ROWS (Setup etc.)
+   LISTS & SIMPLE ROWS (Setup, ActivityList, etc.)
 ========================================================== */
 
 .list {
@@ -414,7 +428,7 @@ body.theme-purple .check-row {
   animation: doneFadeIn 0.25s ease-out;
 }
 
-/* Incomplete task = red pill (R1) */
+/* Incomplete task = red pill */
 .miss-text {
   background: linear-gradient(135deg, #b91c1c, #ef4444);
   color: #fef2f2;
@@ -541,7 +555,7 @@ body.theme-purple .pill {
 }
 
 /* ==========================================================
-   DASHBOARD
+   DASHBOARD LAYOUT
 ========================================================== */
 
 .dashboard {
@@ -763,6 +777,85 @@ body.theme-purple .progress-circle span {
 }
 
 /* ==========================================================
+   MONTH VIEW GRID (Excel Style)
+========================================================== */
+
+.month-picker {
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.month-picker label {
+  font-size: 0.9rem;
+  color: var(--text-light);
+}
+
+.month-grid-wrapper {
+  overflow-x: auto;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+
+.month-grid {
+  width: max-content;
+  border-collapse: collapse;
+  min-width: 100%;
+}
+
+.month-grid th,
+.month-grid td {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  text-align: center;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.month-grid th {
+  background: var(--card-bg);
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+
+.sticky-col {
+  position: sticky;
+  left: 0;
+  background: var(--card-bg);
+  z-index: 4;
+}
+
+/* Completed = green */
+.cell-done {
+  background: rgba(34, 197, 94, 0.15);
+  color: #15803d;
+  font-weight: 600;
+}
+
+/* Missed = red */
+.cell-miss {
+  background: rgba(239, 68, 68, 0.12);
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+/* Dark & Purple adjustments */
+body.theme-dark .cell-done,
+body.theme-purple .cell-done {
+  background: rgba(34, 197, 94, 0.22);
+  color: #bbf7d0;
+}
+
+body.theme-dark .cell-miss,
+body.theme-purple .cell-miss {
+  background: rgba(239, 68, 68, 0.22);
+  color: #fecaca;
+}
+
+/* ==========================================================
    FORMS
 ========================================================== */
 
@@ -801,4 +894,96 @@ body.theme-purple .progress-circle span {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
+}
+
+/* ==========================================================
+   MONTH VIEW GRID — COMPACT + COLOR BOXES
+========================================================== */
+
+.month-picker {
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.month-picker label {
+  font-size: 0.85rem;
+  color: var(--text-light);
+}
+
+.month-grid-wrapper {
+  overflow-x: auto;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+
+.month-grid {
+  width: max-content;
+  border-collapse: collapse;
+  min-width: 100%;
+}
+
+.month-grid th,
+.month-grid td {
+  padding: 4px 6px;              /* smaller padding = compact */
+  border: 1px solid var(--border);
+  text-align: center;
+  font-size: 0.75rem;            /* smaller fonts */
+  white-space: nowrap;
+}
+
+.month-grid th {
+  background: var(--card-bg);
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+
+.sticky-col {
+  position: sticky;
+  left: 0;
+  background: var(--card-bg);
+  z-index: 4;
+}
+
+/* 🟩🟥 Box styling (smaller squares) */
+
+.month-grid .cell-box {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  margin: auto;
+}
+
+/* Completed = green box */
+.cell-done {
+  background: #22c55e;
+}
+
+/* Missed = red box */
+.cell-miss {
+  background: #ef4444;
+}
+
+/* No data = faint grey box */
+.cell-empty {
+  background: rgba(148, 163, 184, 0.25);
+}
+
+/* Dark/Purple theme variants */
+body.theme-dark .cell-empty,
+body.theme-purple .cell-empty {
+  background: rgba(148, 163, 184, 0.35);
+}
+
+body.theme-dark .cell-done,
+body.theme-purple .cell-done {
+  background: #4ade80;
+}
+
+body.theme-dark .cell-miss,
+body.theme-purple .cell-miss {
+  background: #fca5a5;
 }

@@ -8,7 +8,7 @@ export default function Dashboard({ activities, history }) {
 
   const formatDate = (dateString) => {
     const d = new Date(dateString);
-    if (Number.isNaN(d.getTime())) return dateString;
+    if (isNaN(d)) return dateString;
     return d.toLocaleDateString("en-GB", {
       weekday: "short",
       day: "2-digit",
@@ -20,10 +20,7 @@ export default function Dashboard({ activities, history }) {
   const getStatsForDate = (date) => {
     const entry = history[date] || { daily: {}, weekly: {} };
 
-    const dailyDone = activities.daily.filter(
-      (n) => entry.daily?.[n]
-    ).length;
-
+    const dailyDone = activities.daily.filter((n) => entry.daily?.[n]).length;
     const weeklyDone = activities.weekly.filter(
       (w) => entry.weekly?.[w.name]
     ).length;
@@ -48,7 +45,7 @@ export default function Dashboard({ activities, history }) {
 
   return (
     <div className="card">
-      {/* HEADER WITH PROGRESS */}
+      {/* HEADER WITH PROGRESS CIRCLE */}
       <div className="dashboard-header">
         <h2>Dashboard</h2>
 
@@ -60,26 +57,27 @@ export default function Dashboard({ activities, history }) {
         </div>
       </div>
 
+      {/* NO HISTORY */}
       {dates.length === 0 && (
-        <p className="muted">No history yet. Mark some habits as done first.</p>
+        <p className="muted">No history yet. Start tracking activities.</p>
       )}
 
+      {/* MAIN GRID */}
       {dates.length > 0 && (
         <div className="dashboard">
-          {/* DATE LIST (LEFT) */}
+          {/* DATE LIST COLUMN */}
           <div className="date-list">
             {dates.map((date) => {
               const { dailyDone, weeklyDone } = getStatsForDate(date);
-              const isSelected = selected === date;
+              const active = selected === date;
 
               return (
                 <button
                   key={date}
-                  className={`date-list-btn ${isSelected ? "selected" : ""}`}
+                  className={`date-list-btn ${active ? "selected" : ""}`}
                   onClick={() => setSelected(date)}
                 >
                   <div className="date-main-line">{formatDate(date)}</div>
-
                   <div className="date-sub-line">
                     <span className="pill tiny">
                       D: {dailyDone}/{activities.daily.length}
@@ -93,69 +91,61 @@ export default function Dashboard({ activities, history }) {
             })}
           </div>
 
-          {/* DETAILS (RIGHT) */}
+          {/* DETAILS COLUMN */}
           <div className="details">
             {!selected && (
-              <p className="muted">
-                Select a date from the left to view your completed activities.
-              </p>
+              <p className="muted">Select any date to see activity details.</p>
             )}
 
             {selected && (
               <>
                 <h3 className="detail-date">{formatDate(selected)}</h3>
 
-                {/* DAILY */}
+                {/* DAILY DETAILS */}
                 <div className="detail-section">
                   <h4 className="detail-section-title">Daily Activities</h4>
-
                   <ul className="detail-section-list">
                     {activities.daily.map((name) => {
                       const done = !!selectedDaily[name];
-
                       return (
                         <li key={name} className="detail-row">
                           <span className={done ? "done-text" : "miss-text"}>
                             {name}
                           </span>
-
-                          <span className={`status-pill ${done ? "ok" : "miss"}`}>
+                          <span
+                            className={`status-pill ${
+                              done ? "ok" : "miss"
+                            }`}
+                          >
                             {done ? "Done" : "Missed"}
                           </span>
                         </li>
                       );
                     })}
-
-                    {activities.daily.length === 0 && (
-                      <li className="muted">No daily activities configured.</li>
-                    )}
                   </ul>
                 </div>
 
-                {/* WEEKLY */}
+                {/* WEEKLY DETAILS */}
                 <div className="detail-section">
                   <h4 className="detail-section-title">Weekly Activities</h4>
-
                   <ul className="detail-section-list">
                     {activities.weekly.map((w) => {
                       const done = !!selectedWeekly[w.name];
-
                       return (
                         <li key={w.name} className="detail-row">
                           <span className={done ? "done-text" : "miss-text"}>
                             {w.name}
                           </span>
-
-                          <span className={`status-pill ${done ? "ok" : "miss"}`}>
+                          <span
+                            className={`status-pill ${
+                              done ? "ok" : "miss"
+                            }`}
+                          >
                             {done ? "Done" : "Missed"}
                           </span>
                         </li>
                       );
                     })}
-
-                    {activities.weekly.length === 0 && (
-                      <li className="muted">No weekly activities configured.</li>
-                    )}
                   </ul>
                 </div>
               </>

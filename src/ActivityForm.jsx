@@ -16,10 +16,11 @@ export default function ActivityForm({ addActivity }) {
       <input
         className="input"
         type="text"
-        placeholder="Enter your activity..."
+        placeholder="Enter new activity..."
         value={value}
         onChange={(e) => setValue(e.target.value)}
       />
+
       <button className="btn" type="submit">
         Add
       </button>
