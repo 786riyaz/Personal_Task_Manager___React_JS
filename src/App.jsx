@@ -1,4 +1,3 @@
-// src/App.jsx
 import React, { useEffect, useState } from "react";
 import Setup from "./Setup.jsx";
 import Tracker from "./Tracker.jsx";
@@ -41,10 +40,16 @@ const DEFAULT_WEEKLY = [
   { name: "Networking / Developer Community", days: ["Sun"] },
 ];
 
+const THEME_CLASSES = ["theme-light", "theme-dark", "theme-purple"];
+
+function applyThemeClass(theme) {
+  // remove all theme classes, then add current
+  THEME_CLASSES.forEach((cls) => document.body.classList.remove(cls));
+  const cls = `theme-${theme}`;
+  document.body.classList.add(cls);
+}
+
 export default function App() {
-  /* =========================================================
-       STATE
-  ========================================================= */
   const [activities, setActivities] = useState({ daily: [], weekly: [] });
   const [history, setHistory] = useState({});
   const [currentDate, setCurrentDate] = useState(
@@ -57,97 +62,93 @@ export default function App() {
   /* =========================================================
        INITIAL LOAD — runs once
   ========================================================= */
- useEffect(() => {
-  // THEME
-  const savedTheme = localStorage.getItem("theme");
-  if (savedTheme === "dark") {
-    setTheme("dark");
-    document.body.classList.add("dark");
-  }
+  useEffect(() => {
+    // THEME INIT (light / dark / purple)
+    let savedTheme = localStorage.getItem("theme");
+    if (!["light", "dark", "purple"].includes(savedTheme)) {
+      savedTheme = "light";
+    }
+    setTheme(savedTheme);
+    applyThemeClass(savedTheme);
 
-  // ACTIVITIES LOAD + CLEANING ==========================
-  const savedActivities = localStorage.getItem("activities");
-  let loadedActivities;
+    // --- NORMALIZE HELPERS -------------------------
+    const normalizeDaily = (arr) => {
+      return (arr || [])
+        .map((item) => {
+          if (typeof item === "string") return item;
+          if (item && typeof item === "object" && item.name) return item.name;
+          return null;
+        })
+        .filter(Boolean);
+    };
 
-  const normalizeDaily = (arr) => {
-    return arr
-      .map((item) => {
-        if (typeof item === "string") return item;
-        if (item && typeof item === "object" && item.name) return item.name;
-        return null;
-      })
-      .filter(Boolean);
-  };
+    const normalizeWeekly = (arr) => {
+      const clean = (arr || [])
+        .map((w) => {
+          if (!w || typeof w !== "object") return null;
+          if (!w.name) return null;
+          return {
+            name: w.name,
+            days: Array.isArray(w.days) ? w.days : [],
+          };
+        })
+        .filter(Boolean);
 
-  const normalizeWeekly = (arr) => {
-    const clean = arr
-      .map((w) => {
-        if (!w || typeof w !== "object") return null;
-        if (!w.name) return null;
+      const unique = [];
+      const seen = new Set();
+      for (const w of clean) {
+        if (!seen.has(w.name)) {
+          seen.add(w.name);
+          unique.push(w);
+        }
+      }
+      return unique;
+    };
 
-        return {
-          name: w.name,
-          days: Array.isArray(w.days) ? w.days : [],
-        };
-      })
-      .filter(Boolean);
+    // ACTIVITIES LOAD + MERGE DEFAULTS
+    const savedActivities = localStorage.getItem("activities");
+    let loadedActivities;
 
-    // remove duplicates by name
-    const unique = [];
-    const seen = new Set();
+    if (!savedActivities) {
+      loadedActivities = {
+        daily: [...DEFAULT_DAILY],
+        weekly: [...DEFAULT_WEEKLY],
+      };
+    } else {
+      const parsed = JSON.parse(savedActivities);
+      loadedActivities = {
+        daily: [
+          ...DEFAULT_DAILY,
+          ...normalizeDaily(parsed.daily).filter(
+            (d) => !DEFAULT_DAILY.includes(d)
+          ),
+        ],
+        weekly: [
+          ...DEFAULT_WEEKLY,
+          ...normalizeWeekly(parsed.weekly).filter(
+            (w) => !DEFAULT_WEEKLY.some((dw) => dw.name === w.name)
+          ),
+        ],
+      };
+    }
 
-    for (const w of clean) {
-      if (!seen.has(w.name)) {
-        seen.add(w.name);
-        unique.push(w);
+    setActivities(loadedActivities);
+
+    // HISTORY LOAD
+    const savedHistory = localStorage.getItem("activity_history");
+    if (savedHistory) {
+      try {
+        setHistory(JSON.parse(savedHistory));
+      } catch {
+        setHistory({});
       }
     }
 
-    return unique;
-  };
-
-  if (!savedActivities) {
-    loadedActivities = {
-      daily: [...DEFAULT_DAILY],
-      weekly: [...DEFAULT_WEEKLY],
-    };
-  } else {
-    const parsed = JSON.parse(savedActivities);
-
-    loadedActivities = {
-      daily: [
-        ...DEFAULT_DAILY,
-        ...normalizeDaily(parsed.daily || []).filter(
-          (d) => !DEFAULT_DAILY.includes(d)
-        ),
-      ],
-      weekly: [
-        ...DEFAULT_WEEKLY,
-        ...normalizeWeekly(parsed.weekly || []).filter(
-          (w) => !DEFAULT_WEEKLY.some((dw) => dw.name === w.name)
-        ),
-      ],
-    };
-  }
-
-  setActivities(loadedActivities);
-
-  // HISTORY LOAD =========================================
-  const savedHistory = localStorage.getItem("activity_history");
-  if (savedHistory) {
-    try {
-      setHistory(JSON.parse(savedHistory));
-    } catch {
-      setHistory({});
-    }
-  }
-
-  setInitialized(true);
-}, []);
-
+    setInitialized(true);
+  }, []);
 
   /* =========================================================
-       SAVE activities to localStorage
+       SAVE activities
   ========================================================= */
   useEffect(() => {
     if (!initialized) return;
@@ -155,7 +156,7 @@ export default function App() {
   }, [activities, initialized]);
 
   /* =========================================================
-       SAVE history to localStorage
+       SAVE history
   ========================================================= */
   useEffect(() => {
     if (!initialized) return;
@@ -163,7 +164,7 @@ export default function App() {
   }, [history, initialized]);
 
   /* =========================================================
-       TOGGLE CHECKBOX (Tracker)
+       TOGGLE CHECKBOX
   ========================================================= */
   const updateDayStatus = (section, name, value) => {
     setHistory((prev) => {
@@ -182,14 +183,19 @@ export default function App() {
   };
 
   /* =========================================================
-       THEME SWITCHER
+       THEME SWITCHER (light → dark → purple → light …)
   ========================================================= */
   const toggleTheme = () => {
-    const next = theme === "light" ? "dark" : "light";
+    const order = ["light", "dark", "purple"];
+    const currentIndex = order.indexOf(theme);
+    const next = order[(currentIndex + 1) % order.length];
     setTheme(next);
-    document.body.classList.toggle("dark", next === "dark");
+    applyThemeClass(next);
     localStorage.setItem("theme", next);
   };
+
+  const themeLabel =
+    theme === "light" ? "☀ Light" : theme === "dark" ? "🌙 Dark" : "💜 Purple";
 
   /* =========================================================
        EXPORT / IMPORT BACKUP
@@ -223,7 +229,6 @@ export default function App() {
       try {
         const json = JSON.parse(x.target.result);
 
-        // keep structure consistent
         setActivities({
           daily: json.activities?.daily || [],
           weekly: json.activities?.weekly || [],
@@ -247,13 +252,13 @@ export default function App() {
           <div>
             <h1>Activity Tracker</h1>
             <p className="muted">
-              Track your daily & weekly habits with a clean, simple UI.
+              Track your daily & weekly habits with a clean, minimal, purple UI.
             </p>
           </div>
 
           <div className="header-right">
             <button className="btn-small ghost" onClick={toggleTheme}>
-              {theme === "dark" ? "☀ Light" : "🌙 Dark"}
+              {themeLabel}
             </button>
 
             <button className="btn-small" onClick={exportBackup}>
