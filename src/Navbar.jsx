@@ -13,6 +13,13 @@ export default function Navbar() {
       </NavLink>
 
       <NavLink
+        to="/todo"
+        className={({ isActive }) => (isActive ? "active" : "")}
+      >
+        ToDo
+      </NavLink>
+
+      <NavLink
         to="/dashboard"
         className={({ isActive }) => (isActive ? "active" : "")}
       >
