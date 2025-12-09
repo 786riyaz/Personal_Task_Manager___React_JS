@@ -7,6 +7,7 @@ import Tracker from "./Tracker.jsx";
 import Dashboard from "./Dashboard.jsx";
 import Setup from "./Setup.jsx";
 import MonthView from "./MonthView.jsx";
+import Todo from "./ToDo.jsx";
 
 import {
   DEFAULT_DAILY_NAMES,
@@ -244,6 +245,7 @@ export default function App() {
               />
             }
           />
+          <Route path="/todo" element={<Todo />} />
           <Route
             path="/dashboard"
             element={
