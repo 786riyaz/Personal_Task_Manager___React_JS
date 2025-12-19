@@ -64,26 +64,10 @@ export default function App() {
         weekly: [...DEFAULT_WEEKLY_ITEMS],
       };
     } else {
-      const parsed = JSON.parse(saved);
-
-      const mergedDaily = [
-        ...DEFAULT_DAILY_NAMES,
-        ...normalizeDaily(parsed.daily).filter(
-          (d) => !DEFAULT_DAILY_NAMES.includes(d)
-        ),
-      ];
-
-      const mergedWeekly = [
-        ...DEFAULT_WEEKLY_ITEMS,
-        ...normalizeWeekly(parsed.weekly).filter(
-          (w) => !DEFAULT_WEEKLY_ITEMS.some((dw) => dw.name === w.name)
-        ),
-      ];
-
-      loaded = {
-        daily: mergedDaily,
-        weekly: mergedWeekly,
-      };
+      loaded = JSON.parse(saved);
+      // Ensure structure integrity if needed, but trust the persistence for content
+      if (!loaded.daily) loaded.daily = [];
+      if (!loaded.weekly) loaded.weekly = [];
     }
 
     setActivities(loaded);
