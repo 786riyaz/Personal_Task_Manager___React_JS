@@ -68,7 +68,7 @@ export default function Setup({
   };
 
   const saveDailyEdit = () => {
-    if (!editDaily || DEFAULT_DAILY_SET.has(editDaily)) return;
+    if (!editDaily) return;
     if (!editDailyName.trim()) return;
 
     const newName = editDailyName.trim();
@@ -102,7 +102,6 @@ export default function Setup({
   };
 
   const deleteDaily = (name) => {
-    if (DEFAULT_DAILY_SET.has(name)) return;
 
     setActivities((prev) => ({
       ...prev,
@@ -141,7 +140,6 @@ export default function Setup({
   };
 
   const deleteWeekly = (name) => {
-    if (DEFAULT_WEEKLY_SET.has(name)) return;
 
     setActivities((prev) => ({
       ...prev,
@@ -258,22 +256,20 @@ export default function Setup({
                     </div>
                   </div>
 
-                  {!isDefault && (
-                    <div style={{ display: "flex", gap: 6 }}>
-                      <button
-                        className="icon-btn"
-                        onClick={() => startEditDaily(name)}
-                      >
-                        ✎
-                      </button>
-                      <button
-                        className="icon-btn danger"
-                        onClick={() => deleteDaily(name)}
-                      >
-                        ✖
-                      </button>
-                    </div>
-                  )}
+                  <div style={{ display: "flex", gap: 6 }}>
+                    <button
+                      className="icon-btn"
+                      onClick={() => startEditDaily(name)}
+                    >
+                      ✎
+                    </button>
+                    <button
+                      className="icon-btn danger"
+                      onClick={() => deleteDaily(name)}
+                    >
+                      ✖
+                    </button>
+                  </div>
                 </>
               )}
             </li>
@@ -325,14 +321,12 @@ export default function Setup({
                 <span className="muted">({(w.days || []).join(", ")})</span>
               </span>
 
-              {!isDefault && (
-                <button
-                  className="icon-btn danger"
-                  onClick={() => deleteWeekly(w.name)}
-                >
-                  ✖
-                </button>
-              )}
+              <button
+                className="icon-btn danger"
+                onClick={() => deleteWeekly(w.name)}
+              >
+                ✖
+              </button>
             </li>
           );
         })}
