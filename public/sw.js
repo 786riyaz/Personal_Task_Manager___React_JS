@@ -1,10 +1,42 @@
-// network first, cached copy when offline
-self.addEventListener('fetch', e => {
-  const req = e.request
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return
-  e.respondWith(fetch(req).then(res => {
-    const copy = res.clone()
-    if (res.ok) caches.open('tasks-v1').then(c => c.put(req, copy))
-    return res
-  }).catch(() => caches.match(req).then(hit => hit || caches.match('/'))))
-})
+// PWA Service Worker
+// Network first, cached copy when offline
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+
+  if (request.method !== "GET" || new URL(request.url).origin !== location.origin) {
+    return;
+  }
+
+  event.respondWith(
+    fetch(request)
+      .then((response) => {
+        const copy = response.clone();
+
+        if (response.ok) {
+          caches.open("tasks-v1").then((cache) => {
+            cache.put(request, copy);
+          });
+        }
+
+        return response;
+      })
+      .catch(async () => {
+        const cachedResponse = await caches.match(request);
+
+        if (cachedResponse) {
+          return cachedResponse;
+        }
+
+        // Return application shell for offline navigation
+        if (request.mode === "navigate") {
+          return caches.match(self.registration.scope);
+        }
+
+        return new Response("Offline - Resource unavailable", {
+          status: 503,
+          statusText: "Service Unavailable",
+        });
+      }),
+  );
+});
