@@ -40,3 +40,14 @@ self.addEventListener("fetch", (event) => {
       }),
   );
 });
+
+// Tapping a notification focuses the app, or opens it
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+      const app = clients.find((c) => c.url.startsWith(self.registration.scope));
+      return app ? app.focus() : self.clients.openWindow(self.registration.scope);
+    }),
+  );
+});

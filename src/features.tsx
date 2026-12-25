@@ -1,31 +1,49 @@
-import { useState } from 'react'
-import { Data, Task, iso, shift, shortDate } from './lib'
+import { useRef, useState } from 'react'
+import { Data, Task, iso, shift, formatDate, formatTime, weekday } from './lib'
 import { Store } from './data'
 export function DateChips({ value, set }: { value: string; set: (v: string) => void }) {
 const chips = [['Today', iso()], ['Tomorrow', shift(1)], ['Sunday', shift(7 - new Date().getDay())]]
 return <>{chips.map(([name, d]) => <button type="button" key={name} aria-pressed={value === d} className={value === d ? 'btn sm' : 'ghost sm'} onClick={() => set(value === d ? '' : d)}>{name}</button>)}</>
 }
 export function Calendar({ tasks, open }: { tasks: Task[]; open: (id: string) => void }) {
-const [mode, setMode] = useState<'week' | 'month'>('week'), [step, setStep] = useState(0)
+const [mode, setMode] = useState<'week' | 'month'>('month'), [step, setStep] = useState(0)
+const [picked, setPicked] = useState(iso())
+const touch = useRef<[number, number]>([0, 0])
 const now = new Date(), y = now.getFullYear(), m = now.getMonth()
 const first = mode === 'week' ? new Date(y, m, now.getDate() - (now.getDay() + 6) % 7 + step * 7) : new Date(y, m + step, 1)
 const lead = mode === 'week' ? 0 : (first.getDay() + 6) % 7
 const count = mode === 'week' ? 7 : Math.ceil((lead + new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()) / 7) * 7
 const days = Array.from({ length: count }, (_, i) => iso(new Date(first.getFullYear(), first.getMonth(), first.getDate() - lead + i)))
-return <div>
-<div className="flex flex-wrap gap-2 items-center mb-3">
-<button className="ghost sm" aria-label="Previous" onClick={() => setStep(step - 1)}>‹</button>
-<button className="ghost sm" onClick={() => setStep(0)}>Today</button>
-<button className="ghost sm" aria-label="Next" onClick={() => setStep(step + 1)}>›</button>
-<b className="flex-1">{mode === 'month' ? first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : `${shortDate(days[0])} to ${shortDate(days[6])}`}</b>
-<button className="btn sm" onClick={() => { setMode(mode === 'week' ? 'month' : 'week'); setStep(0) }}>{mode === 'week' ? 'Month view' : 'Week view'}</button>
+const on = (d: string) => tasks.filter(t => t.due_date === d).sort((a, b) => (a.due_time ?? '99').localeCompare(b.due_time ?? '99'))
+const go = (n: number) => { const s = n ? step + n : 0; setStep(s); setPicked(n ? iso(mode === 'week' ? new Date(y, m, now.getDate() + s * 7) : new Date(y, m + s, 1)) : iso()) }
+const event = (t: Task) => <button key={t.id} className={`event ${t.is_completed ? 'is-done' : ''}`} onClick={() => open(t.id)}>
+{t.due_time && <small>{formatTime(t.due_time)}</small>}<span>{t.title}</span></button>
+return <div className="cal">
+<div className="cal-bar">
+<b>{mode === 'month' ? first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : `${formatDate(days[0])} to ${formatDate(days[6])}`}</b>
+<div className="seg">{(['week', 'month'] as const).map(v => <button key={v} aria-pressed={mode === v} onClick={() => { setMode(v); setStep(0); setPicked(iso()) }}>{v === 'week' ? 'Week' : 'Month'}</button>)}</div>
+<div className="seg"><button aria-label="Previous" onClick={() => go(-1)}>‹</button><button onClick={() => go(0)}>Today</button><button aria-label="Next" onClick={() => go(1)}>›</button></div>
 </div>
-<div className="overflow-x-auto"><div className="grid grid-cols-7 gap-1 min-w-[40rem]">
-{days.map(d => <div key={d} className={`border rounded-lg p-1 min-h-24 min-w-0 ${d === iso() ? 'border-(--acc)' : 'border-(--line)'} ${mode === 'month' && +d.slice(5, 7) !== first.getMonth() + 1 ? 'opacity-40' : ''}`}>
-<div className="mut text-xs mb-1">{new Date(d + 'T00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' })}</div>
-{tasks.filter(t => t.due_date === d).map(t => <button key={t.id} className={`block w-full text-left truncate text-sm rounded px-1 mb-1 bg-(--card) ${t.is_completed ? 'line-through mut' : ''}`} onClick={() => open(t.id)}>{t.title}</button>)}
-</div>)}
-</div></div>
+<div onTouchStart={e => { touch.current = [e.touches[0].clientX, e.touches[0].clientY] }} onTouchEnd={e => {
+const dx = e.changedTouches[0].clientX - touch.current[0], dy = e.changedTouches[0].clientY - touch.current[1]
+if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) go(dx < 0 ? 1 : -1)
+}}>
+{mode === 'week' ? <div className="week">{days.map(d => <section key={d} className={d === iso() ? 'today' : ''}>
+<h3>{weekday(d)} <span>{formatDate(d)}</span></h3>
+<div>{on(d).map(event)}{!on(d).length && <p className="mut">No tasks</p>}</div>
+</section>)}</div>
+: <>
+<div className="month">
+{days.slice(0, 7).map(d => <div key={d} className="dow">{weekday(d)}</div>)}
+{days.map(d => { const list = on(d); return <div key={d} className={`day ${d === iso() ? 'today' : ''} ${d === picked ? 'picked' : ''} ${+d.slice(5, 7) !== first.getMonth() + 1 ? 'outside' : ''}`}>
+<button className="num" aria-label={`${formatDate(d)}, ${list.length} tasks`} aria-pressed={d === picked} onClick={() => setPicked(d)}>{+d.slice(8)}</button>
+<div className="titles">{list.slice(0, 2).map(event)}{list.length > 2 && <button className="more" onClick={() => setPicked(d)}>+{list.length - 2} more</button>}</div>
+<div className="dots">{list.slice(0, 3).map(t => <i key={t.id} />)}</div>
+</div> })}
+</div>
+<section className="agenda"><h2>{weekday(picked, true)}, {formatDate(picked)}</h2>{on(picked).map(event)}{!on(picked).length && <p className="mut">Nothing due on this day.</p>}</section>
+</>}
+</div>
 </div>
 }
 export function Trash({ store }: { store: Store }) {
@@ -40,7 +58,7 @@ return <div>
 <p className="mut mb-3">Items are removed for good after 7 days. Restore a list to get back what was in it.</p>
 {!items.length && <p>Trash is empty.</p>}
 {items.map(({ t, kind, name, x }) => <div key={x.id} className="box flex gap-3 items-start mb-2">
-<div className="flex-1 min-w-0 whitespace-pre-wrap break-words">{name}<div className="mut text-xs">{kind}, deleted {shortDate(iso(new Date(x.deleted_at!)))}</div></div>
+<div className="flex-1 min-w-0 whitespace-pre-wrap break-words">{name}<div className="mut text-xs">{kind}, deleted {formatDate(iso(new Date(x.deleted_at!)))}</div></div>
 <button className="btn sm" onClick={() => store.edit(t, x.id, { deleted_at: null })}>Restore</button>
 </div>)}
 </div>

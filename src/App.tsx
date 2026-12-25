@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { DndContext, DragEndEvent, PointerSensor, KeyboardSensor, useSensor, useSensors, pointerWithin } from '@dnd-kit/core'
 import { SortableContext, arrayMove, verticalListSortingStrategy, rectSortingStrategy, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
-import { sb, Task, iso, shift } from './lib'
+import { sb, Task, iso, shift, formatDate, weekday } from './lib'
 import { useData } from './data'
 import { Composer, Detail, Row, Zone } from './ui'
-import { ListItem, Report, useReminders, Dialogs, ask, hue } from './extras'
+import { ListItem, Report, useReminders, NotifyButton, Dialogs, ask, hue } from './extras'
 import { Calendar, Trash, Backup, DateChips } from './features'
+import { DateField, TimeField } from './fields'
+import { Icon } from './icons'
 export function Login() {
 const [email, setEmail] = useState(''), [password, setPassword] = useState(''), [msg, setMsg] = useState('')
 const go = async (signup: boolean) => {
@@ -30,6 +32,7 @@ export default function Main({ uid }: { uid: string }) {
 const store = useData(uid)
 useReminders(store.data)
 const [date, setDate] = useState(''), [time, setTime] = useState('')
+const [more, setMore] = useState(false)
 const { lists, task_groups, tasks } = store.data
 const [view, setView] = useState('myday')
 const [menu, setMenu] = useState(false)
@@ -40,7 +43,7 @@ const [undo, setUndo] = useState<null | (() => void)>(null)
 const [today, setToday] = useState(iso())
 const [target, setTarget] = useState(''), [group, setGroup] = useState('')
 const [theme, setTheme] = useState(localStorage.getItem('theme') || 'dark')
-useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem('theme', theme) }, [theme])
+useEffect(() => { document.documentElement.dataset.theme = theme; document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'dark' ? '#0f171c' : '#f2f5f6'); localStorage.setItem('theme', theme) }, [theme])
 useEffect(() => { const t = setInterval(() => setToday(iso()), 30000); return () => clearInterval(t) }, [])
 useEffect(() => { if (!undo) return; const t = setTimeout(() => setUndo(null), 8000); return () => clearTimeout(t) }, [undo])
 const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }))
@@ -108,58 +111,65 @@ return () => removeEventListener('keydown', keys)
 const newList = () => ask('New list').then(v => { if (v?.trim()) setView(store.add('lists', { name: v.trim() })) })
 const rows = (items: Task[]) => <SortableContext items={items.map(t => t.id)} strategy={rectSortingStrategy}>
 <div className="tasks">{items.map(t => <Row key={t.id} task={t} store={store} showList={t.list_id !== list?.id} open={() => setOpenId(t.id)} />)}</div></SortableContext>
-const nav = (id: string) => `item text-left w-full px-3 py-2.5 ${view === id ? 'on' : ''}`
+const nav = (id: string) => `item nav ${view === id ? 'on' : ''}`
 if (store.loading) return <p className="p-6">Loading your tasks…</p>
 if (store.error) return <p className="p-6">Could not load tasks: {store.error.message}. Check that supabase/schema.sql has been run.</p>
 return <DndContext sensors={sensors} collisionDetection={args => pointerWithin({ ...args, droppableContainers: args.droppableContainers.filter(c => !String(args.active.id).startsWith('list:') || String(c.id).startsWith('list:')) })} onDragEnd={dragEnd}>
-<div className="md:flex min-h-screen" style={{ '--acc': accent } as React.CSSProperties}>
-{menu && <button className="fixed inset-0 bg-black/50 z-10 md:hidden" aria-label="Close menu" onClick={() => setMenu(false)} />}
-<nav className={`side md:w-60 shrink-0 p-3 flex flex-col gap-1 ${menu ? 'open' : ''}`}>
-<h2 className="text-2xl font-extrabold px-3 pb-3">✓ Tasks</h2>
-<Zone id="myday" data={{ list_id: home?.id, group_id: null }}><button className={nav('myday')} onClick={() => setView('myday')}>☀️ My Day</button></Zone>
-{['important', 'planned', 'calendar', 'report', 'trash'].map(k => <button key={k} className={nav(k)} onClick={() => setView(k)}>{({ important: '⭐', planned: '📅', report: '📊', calendar: '🗓️', trash: '🗑️' } as any)[k]} {smart[k][0]}</button>)}
-<input id="search" placeholder="Search tasks" value={search} onChange={e => { setSearch(e.target.value); setView('search') }} />
-<hr className="border-(--line) my-2" />
+<div className="shell" style={{ '--acc': accent } as React.CSSProperties}>
+{menu && <button className="scrim scrim-menu" aria-label="Close menu" onClick={() => setMenu(false)} />}
+<nav className={`side ${menu ? 'open' : ''}`} onClick={e => { if ((e.target as HTMLElement).closest('.nav,.item button:not(.grip)')) setMenu(false) }}>
+<h2 className="brand">Tasks</h2>
+<input id="search" type="search" placeholder="Search tasks" value={search} onChange={e => { setSearch(e.target.value); setView('search') }} />
+<Zone id="myday" data={{ list_id: home?.id, group_id: null }}><button className={nav('myday')} onClick={() => setView('myday')}><Icon name="sun" /> My Day</button></Zone>
+{['important', 'planned', 'calendar', 'report', 'trash'].map(k => <button key={k} className={nav(k)} onClick={() => setView(k)}><Icon name={k} /> {smart[k][0]}</button>)}
+<h3 className="side-title">My lists</h3>
 <SortableContext items={others.map(l => 'list:' + l.id)} strategy={verticalListSortingStrategy}>
 {others.map(l => <ListItem key={l.id} list={l} active={view === l.id} open={() => setView(l.id)} />)}</SortableContext>
-<button className="ghost my-1" onClick={newList}>+ New list</button>
+<button className="ghost" onClick={newList}><Icon name="plus" /> New list</button>
 {!others.length && <button className="btn" onClick={() => ['Work', 'Personal', 'Grocery', 'Learning', 'Entertainment'].forEach((name, i) => store.add('lists', { name, position: i }))}>Add default lists</button>}
-<button className="ghost md:mt-auto mb-1" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</button>
-<Backup store={store} uid={uid} />
+<div className="side-foot">
+<NotifyButton />
+<button className="ghost" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /> {theme === 'dark' ? 'Light mode' : 'Dark mode'}</button>
 <button className="ghost" onClick={() => sb.auth.signOut()}>Log out</button>
-<button className="danger mt-3" onClick={() => ask('Delete completed tasks from all lists?', '', true).then(v => { if (v) { store.wipeDone(); setOpenId(null); setUndo(null) } })}>Delete completed</button>
+<details><summary>Backup and cleanup</summary>
+<Backup store={store} uid={uid} />
+<button className="danger" onClick={() => ask('Delete completed tasks from all lists?', '', true).then(v => { if (v) { store.wipeDone(); setOpenId(null); setUndo(null) } })}>Delete completed</button>
 <button className="danger mt-1" onClick={() => ask('Type DELETE to remove every task in all lists').then(v => { if (v?.trim() === 'DELETE') { store.wipe(); setOpenId(null); setUndo(null) } })}>Delete all tasks</button>
 <button className="danger mt-1" onClick={() => ask('Type DELETE to remove all tasks, groups and lists').then(v => { if (v?.trim() === 'DELETE') { store.wipeData(); setView('myday'); setOpenId(null); setUndo(null) } })}>Delete all data</button>
-</nav>
-<main className="flex-1 min-w-0 p-2.5 md:p-4">
-<div className="md:hidden flex justify-between items-center mb-2">
-<button className="ghost" onClick={() => setMenu(true)}>☰ Menu</button>
-<button className="ghost" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? '☀️ Light' : '🌙 Dark'}</button>
+</details>
 </div>
-<header className="hero flex flex-wrap gap-2 items-center mb-3">
-<h1 className="text-2xl font-bold flex-1">{list?.name ?? smart[view]?.[0]}</h1>
-{list && <>
-<button className="btn" onClick={() => ask('New group').then(v => { if (v?.trim()) store.add('task_groups', { name: v.trim(), list_id: list.id }) })}>+ Group</button>
+</nav>
+<main>
+<header className="top">
+<div className="top-title">
+<h1>{list?.name ?? smart[view]?.[0]}</h1>
+{list && <div className="actions">
+<button className="ghost" onClick={() => ask('New group').then(v => { if (v?.trim()) store.add('task_groups', { name: v.trim(), list_id: list.id }) })}>+ Group</button>
 {!list.is_my_day && <><button className="ghost" onClick={() => rename('lists', list.id, list.name)}>Rename</button>
 <button className="danger" onClick={() => ask('Move this list and its tasks to Trash?', '', true).then(v => { if (v) { store.remove('lists', list.id); setView('myday') } })}>Delete</button></>}
-</>}
-{view === 'myday' && <div className="basis-full">
-<p className="mb-2">{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}. {total ? `${doneToday} of ${total} done today.` : 'Nothing planned yet.'}</p>
-<div className="bar"><i style={{ width: `${total ? doneToday / total * 100 : 0}%` }} /></div>
 </div>}
+
+</div>
+{view === 'myday' && <>
+<p className="mut">{weekday(today, true)}, {formatDate(today)}. {total ? `${doneToday} of ${total} done today.` : 'Nothing planned yet.'}</p>
+<div className="bar"><i style={{ width: `${total ? doneToday / total * 100 : 0}%` }} /></div>
+</>}
 </header>
 {view === 'report' && <Report data={store.data} />}
 {view === 'calendar' && <Calendar tasks={tasks} open={setOpenId} />}
 {view === 'trash' && <Trash store={store} />}
-{!['search', 'report', 'calendar', 'trash'].includes(view) && <div className="box composer mb-3">
-<div className="flex flex-wrap gap-2 mb-2">
+{!['search', 'report', 'calendar', 'trash'].includes(view) && <div className="box composer">
+<Composer onSave={addTask} placeholder="Add a task" />
+<button type="button" className="toggle" aria-expanded={more} onClick={() => setMore(!more)}><Icon name="planned" /> {date || time ? 'Schedule set' : 'Set date and time'}</button>
+{(more || date || time) && <div className="schedule">
 <DateChips value={date} set={setDate} />
-<input type="date" aria-label="Due date" value={date} onChange={e => setDate(e.target.value)} />
-<input type="time" aria-label="Due time" value={time} onChange={e => setTime(e.target.value)} />
+<DateField label="Due date" value={date} onChange={setDate} />
+<TimeField label="Due time" value={time} onChange={setTime} />
+</div>}
+{((!list && lists.length > 0) || groups.length > 0) && <div className="schedule">
 {!list && lists.length > 0 && <select value={target} onChange={e => setTarget(e.target.value)} aria-label="List">{lists.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}</select>}
 {groups.length > 0 && <select value={group} onChange={e => setGroup(e.target.value)} aria-label="Group"><option value="">No group</option>{groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select>}
-</div>
-<Composer onSave={addTask} placeholder="Add a task (Ctrl + Enter to save)" />
+</div>}
 </div>}
 {list ? <>
 <Zone id="none" data={{ list_id: list.id, group_id: null }} className={groups.length ? 'min-h-2' : ''}>{rows(active.filter(t => !t.group_id && t.list_id === list.id))}</Zone>
@@ -177,19 +187,22 @@ return <Zone key={g.id} id={'g:' + g.id} data={{ list_id: list.id, group_id: g.i
 })}</div>
 {view === 'myday' && active.some(t => t.list_id !== home?.id) && <section className={groups.length || active.some(t => t.list_id === home?.id) ? 'mt-3' : ''}><h2 className="font-semibold mb-2">From your lists</h2>{rows(active.filter(t => t.list_id !== home?.id))}</section>}
 </> : rows(active)}
-{!['report', 'calendar', 'trash'].includes(view) && !shown.length && <div className="text-center mut py-10"><div className="text-5xl mb-2">{view === 'search' ? '🔍' : '🌤️'}</div>{view === 'search' ? 'Type to find a task.' : 'All clear. Add a task to get started.'}</div>}
+{!['report', 'calendar', 'trash'].includes(view) && !shown.length && <div className="text-center mut py-10"><Icon name={view === 'search' ? 'search' : 'sun'} className="big" />{view === 'search' ? 'Type to find a task.' : 'All clear. Add a task to get started.'}</div>}
 {done.length > 0 && <div className="flex items-start gap-3 mt-4">
 <details className="flex-1 min-w-0"><summary className="mut mb-2">Completed ({done.length})</summary>{rows(done)}</details>
 <button className="danger sm shrink-0" onClick={() => ask(`Delete ${done.length} completed task(s) shown here? You can restore them from Trash for 7 days.`, '', true).then(v => { if (v) { store.removeTasks(done.map(t => t.id)); setOpenId(null) } })}>Clear completed</button>
 </div>}
 {suggestions.length > 0 && <section className="mt-6">
 <div className="flex justify-between mb-2"><h2 className="font-semibold">Suggestions</h2><button className="ghost sm" onClick={() => suggestions.forEach(t => store.edit('tasks', t.id, { my_day_date: today }))}>Add all</button></div>
-{suggestions.map(t => <button key={t.id} className="block w-full text-left border border-dashed border-(--line) rounded-lg p-2 mb-2 whitespace-pre-wrap" onClick={() => store.edit('tasks', t.id, { my_day_date: today })}>+ {t.title}</button>)}
+{suggestions.map(t => <button key={t.id} className="suggest" onClick={() => store.edit('tasks', t.id, { my_day_date: today })}>+ {t.title}</button>)}
 </section>}
 </main>
+<div className="tabs">{([['myday', 'sun', 'My Day'], ['important', 'important', 'Important'], ['planned', 'planned', 'Planned'], ['calendar', 'calendar', 'Calendar']] as const).map(([id, icon, name]) =>
+<button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => { setView(id); setMenu(false); setOpenId(null) }}><Icon name={icon} />{name}</button>)}
+<button aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name="menu" />Lists</button></div>
 </div>
 <Dialogs />
 {open && <Detail key={open.id} task={open} store={store} close={() => setOpenId(null)} onDelete={() => remove(open)} />}
-{undo && <div className="fixed bottom-4 left-1/2 -translate-x-1/2 bg-(--card) border border-(--line) rounded-lg px-4 py-2 z-20">Task deleted <button className="ml-3 btn sm" onClick={() => { undo(); setUndo(null) }}>Undo</button></div>}
+{undo && <div className="toast" role="status">Task deleted <button className="ml-3 btn sm" onClick={() => { undo(); setUndo(null) }}>Undo</button></div>}
 </DndContext>
 }

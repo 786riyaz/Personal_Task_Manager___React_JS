@@ -12,16 +12,10 @@ const [y, m, d] = from.split('-').map(Number)
 if (rule === 'monthly') return iso(new Date(y, m, Math.min(d, new Date(y, m + 1, 0).getDate())))
 return iso(new Date(y, m - 1, d + (rule === 'weekly' ? 7 : 1)))
 }
-export const shortDate = (s: string) => {
-const [y, m, d] = s.split('-').map(Number)
-const text = `${String(d).padStart(2, '0')} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]}`
-return y === new Date().getFullYear() ? text : `${text} ${y}`
-}
-// Today, Tomorrow, Yesterday, a weekday within the coming week, else "05 Dec"
-export const friendlyDate = (s: string) => {
-if (s === iso()) return 'Today'
-if (s === shift(1)) return 'Tomorrow'
-if (s === shift(-1)) return 'Yesterday'
-for (let i = 2; i < 7; i++) if (s === shift(i)) return new Date(s + 'T00:00').toLocaleDateString('en-GB', { weekday: 'long' })
-return shortDate(s)
-}
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+// DD-MMM-YYYY from "YYYY-MM-DD"
+export const formatDate = (s: string) => { const [y, m, d] = s.split('-'); return `${d}-${MONTHS[+m - 1]}-${y}` }
+// 12-hour "hh:mm AM" from "HH:MM[:SS]"
+export const formatTime = (s: string) => { const [h, m] = s.split(':'); return `${String(+h % 12 || 12).padStart(2, '0')}:${m} ${+h < 12 ? 'AM' : 'PM'}` }
+export const weekday = (s: string, long = false) => new Date(s + 'T00:00').toLocaleDateString('en-GB', { weekday: long ? 'long' : 'short' })
+export const friendlyDate = (s: string) => s === iso() ? `Today, ${formatDate(s)}` : s === shift(1) ? `Tomorrow, ${formatDate(s)}` : formatDate(s)
