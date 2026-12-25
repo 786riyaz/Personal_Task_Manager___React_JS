@@ -1,53 +1,20 @@
-// PWA Service Worker
-// Network first, cached copy when offline
-
-self.addEventListener("fetch", (event) => {
-  const request = event.request;
-
-  if (request.method !== "GET" || new URL(request.url).origin !== location.origin) {
-    return;
-  }
-
-  event.respondWith(
-    fetch(request)
-      .then((response) => {
-        const copy = response.clone();
-
-        if (response.ok) {
-          caches.open("tasks-v1").then((cache) => {
-            cache.put(request, copy);
-          });
-        }
-
-        return response;
-      })
-      .catch(async () => {
-        const cachedResponse = await caches.match(request);
-
-        if (cachedResponse) {
-          return cachedResponse;
-        }
-
-        // Return application shell for offline navigation
-        if (request.mode === "navigate") {
-          return caches.match(self.registration.scope);
-        }
-
-        return new Response("Offline - Resource unavailable", {
-          status: 503,
-          statusText: "Service Unavailable",
-        });
-      }),
-  );
-});
-
-// Tapping a notification focuses the app, or opens it
-self.addEventListener("notificationclick", (event) => {
-  event.notification.close();
-  event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
-      const app = clients.find((c) => c.url.startsWith(self.registration.scope));
-      return app ? app.focus() : self.clients.openWindow(self.registration.scope);
-    }),
-  );
-});
+const CACHE = 'tasks-v2'
+self.addEventListener('install', () => self.skipWaiting())
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())))
+// network first, saved copy when offline; Supabase requests are left alone
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return
+  e.respondWith(fetch(e.request).then(res => {
+    const copy = res.clone()
+    if (res.ok) caches.open(CACHE).then(c => c.put(e.request, copy))
+    return res
+  }).catch(() => caches.match(e.request, { ignoreSearch: true })))
+})
+self.addEventListener('notificationclick', e => {
+  e.notification.close()
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(w => w.length ? w[0].focus() : self.clients.openWindow('./')))
+})
+self.addEventListener('push', e => {
+  const d = e.data.json()
+  e.waitUntil(self.registration.showNotification(d.title, { body: d.body, tag: d.tag, icon: './icon-192.png' }))
+})

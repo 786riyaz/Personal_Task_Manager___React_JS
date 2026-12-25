@@ -24,7 +24,7 @@ return <div className="cal">
 <div className="seg">{(['week', 'month'] as const).map(v => <button key={v} aria-pressed={mode === v} onClick={() => { setMode(v); setStep(0); setPicked(iso()) }}>{v === 'week' ? 'Week' : 'Month'}</button>)}</div>
 <div className="seg"><button aria-label="Previous" onClick={() => go(-1)}>‹</button><button onClick={() => go(0)}>Today</button><button aria-label="Next" onClick={() => go(1)}>›</button></div>
 </div>
-<div onTouchStart={e => { touch.current = [e.touches[0].clientX, e.touches[0].clientY] }} onTouchEnd={e => {
+<div className="cal-body" data-mode={mode} onTouchStart={e => { touch.current = [e.touches[0].clientX, e.touches[0].clientY] }} onTouchEnd={e => {
 const dx = e.changedTouches[0].clientX - touch.current[0], dy = e.changedTouches[0].clientY - touch.current[1]
 if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) go(dx < 0 ? 1 : -1)
 }}>
@@ -35,7 +35,7 @@ if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) go(dx < 0 ? 1 : -1)
 : <>
 <div className="month">
 {days.slice(0, 7).map(d => <div key={d} className="dow">{weekday(d)}</div>)}
-{days.map(d => { const list = on(d); return <div key={d} className={`day ${d === iso() ? 'today' : ''} ${d === picked ? 'picked' : ''} ${+d.slice(5, 7) !== first.getMonth() + 1 ? 'outside' : ''}`}>
+{days.map(d => { const list = on(d); return <div key={d} onClick={() => setPicked(d)} className={`day ${d === iso() ? 'today' : ''} ${d === picked ? 'picked' : ''} ${+d.slice(5, 7) !== first.getMonth() + 1 ? 'outside' : ''}`}>
 <button className="num" aria-label={`${formatDate(d)}, ${list.length} tasks`} aria-pressed={d === picked} onClick={() => setPicked(d)}>{+d.slice(8)}</button>
 <div className="titles">{list.slice(0, 2).map(event)}{list.length > 2 && <button className="more" onClick={() => setPicked(d)}>+{list.length - 2} more</button>}</div>
 <div className="dots">{list.slice(0, 3).map(t => <i key={t.id} />)}</div>
@@ -67,7 +67,7 @@ export function Backup({ store, uid }: { store: Store; uid: string }) {
 const save = () => {
 const a = document.createElement('a')
 a.href = URL.createObjectURL(new Blob([JSON.stringify(store.data, null, 2)], { type: 'application/json' }))
-a.download = `tasks-backup-${iso()}.json`
+a.download = `personal-task-manager-backup-${formatDate(iso())}.json`
 a.click()
 setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }

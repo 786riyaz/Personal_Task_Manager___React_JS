@@ -1,4 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
+// read before Supabase removes the tokens from the address bar (email links)
+export const authHash = new URLSearchParams(window.location.hash.slice(1))
 export const sb = createClient(import.meta.env.VITE_SUPABASE_URL || 'http://missing.local', import.meta.env.VITE_SUPABASE_ANON_KEY || 'missing')
 export type List = { id: string; name: string; position: number; is_my_day?: boolean; deleted_at?: string | null; user_id?: string }
 export type Group = List & { list_id: string }

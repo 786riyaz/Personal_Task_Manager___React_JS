@@ -1,9 +1,4 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
-
-export default defineConfig({
-    plugins: [react(), tailwind()],
-    base: '/Personal_Task_Manager___React_JS/',
-})
-
+export default defineConfig({ plugins: [react(), tailwind()], base: './' })

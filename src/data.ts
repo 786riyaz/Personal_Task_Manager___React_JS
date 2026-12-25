@@ -42,7 +42,7 @@ sent = true
 } finally { flushing = false }
 if (sent) qc.invalidateQueries({ queryKey: key })
 }
-const q = useQuery({ queryKey: key, networkMode: 'always', retry: false, queryFn: async () => {
+const q = useQuery({ queryKey: key, networkMode: 'always', retry: false, refetchInterval: 30000, refetchIntervalInBackground: true, queryFn: async () => {
 const names: Table[] = ['lists', 'task_groups', 'tasks', 'subtasks']
 const load = () => Promise.all(names.map(n => sb.from(n).select('*').order('position')))
 let res = await load()

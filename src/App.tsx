@@ -1,3 +1,4 @@
+import { signOut } from './push'
 import { useEffect, useState } from 'react'
 import { DndContext, DragEndEvent, PointerSensor, KeyboardSensor, useSensor, useSensors, pointerWithin } from '@dnd-kit/core'
 import { SortableContext, arrayMove, verticalListSortingStrategy, rectSortingStrategy, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
@@ -8,21 +9,24 @@ import { ListItem, Report, useReminders, NotifyButton, Dialogs, ask, hue } from 
 import { Calendar, Trash, Backup, DateChips } from './features'
 import { DateField, TimeField } from './fields'
 import { Icon } from './icons'
+// email links come back to this site
+const AUTH_LINK = window.location.origin + window.location.pathname
 export function Login() {
 const [email, setEmail] = useState(''), [password, setPassword] = useState(''), [msg, setMsg] = useState('')
 const go = async (signup: boolean) => {
-const { data, error } = signup ? await sb.auth.signUp({ email, password }) : await sb.auth.signInWithPassword({ email, password })
+const { data, error } = signup ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: AUTH_LINK } }) : await sb.auth.signInWithPassword({ email, password })
 setMsg(error ? error.message : signup && !data.session ? 'Check your email to confirm your account.' : '')
 }
 return <form className="hero w-[min(92vw,22rem)] mx-auto mt-20 flex flex-col gap-3" onSubmit={e => { e.preventDefault(); go(false) }}>
-<h1 className="text-4xl font-extrabold">Tasks</h1><p className="mut mb-2">Plan your day, one task at a time.</p>
+<img src="./logo.svg" alt="" width={72} height={72} className="rounded-2xl" />
+<h1 className="text-3xl font-extrabold">Personal Task Manager</h1><p className="mut mb-2">Plan your day, one task at a time.</p>
 <input type="email" required placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} />
 <input type="password" required minLength={6} placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} />
 <button className="btn">Log in</button>
 <button type="button" className="ghost" onClick={e => { if (e.currentTarget.form!.reportValidity()) go(true) }}>Sign up</button>
 <button type="button" className="mut underline" onClick={async () => {
 if (!email) return setMsg('Enter your email above first.')
-const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin })
+const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: AUTH_LINK })
 setMsg(error ? error.message : 'If an account exists for this email, a reset link is on its way.')
 }}>Forgot password?</button>
 <p role="alert">{msg}</p>
@@ -30,13 +34,12 @@ setMsg(error ? error.message : 'If an account exists for this email, a reset lin
 }
 export default function Main({ uid }: { uid: string }) {
 const store = useData(uid)
-useReminders(store.data)
+useReminders(store.data, uid)
 const [date, setDate] = useState(''), [time, setTime] = useState('')
+const [menu, setMenu] = useState(false) // phone and tablet drawer
 const [more, setMore] = useState(false)
 const { lists, task_groups, tasks } = store.data
 const [view, setView] = useState('myday')
-const [menu, setMenu] = useState(false)
-useEffect(() => setMenu(false), [view])
 const [search, setSearch] = useState(''), [openId, setOpenId] = useState<string | null>(null)
 const [closed, setClosed] = useState<Record<string, boolean>>({})
 const [undo, setUndo] = useState<null | (() => void)>(null)
@@ -108,7 +111,7 @@ else if (e.key === '/') { e.preventDefault(); document.querySelector<HTMLInputEl
 addEventListener('keydown', keys)
 return () => removeEventListener('keydown', keys)
 }, [])
-const newList = () => ask('New list').then(v => { if (v?.trim()) setView(store.add('lists', { name: v.trim() })) })
+const newList = () => ask('New list').then(v => { if (v?.trim()) { setView(store.add('lists', { name: v.trim() })); setMenu(false) } })
 const rows = (items: Task[]) => <SortableContext items={items.map(t => t.id)} strategy={rectSortingStrategy}>
 <div className="tasks">{items.map(t => <Row key={t.id} task={t} store={store} showList={t.list_id !== list?.id} open={() => setOpenId(t.id)} />)}</div></SortableContext>
 const nav = (id: string) => `item nav ${view === id ? 'on' : ''}`
@@ -116,10 +119,9 @@ if (store.loading) return <p className="p-6">Loading your tasks…</p>
 if (store.error) return <p className="p-6">Could not load tasks: {store.error.message}. Check that supabase/schema.sql has been run.</p>
 return <DndContext sensors={sensors} collisionDetection={args => pointerWithin({ ...args, droppableContainers: args.droppableContainers.filter(c => !String(args.active.id).startsWith('list:') || String(c.id).startsWith('list:')) })} onDragEnd={dragEnd}>
 <div className="shell" style={{ '--acc': accent } as React.CSSProperties}>
-{menu && <button className="scrim scrim-menu" aria-label="Close menu" onClick={() => setMenu(false)} />}
-<nav className={`side ${menu ? 'open' : ''}`} onClick={e => { if ((e.target as HTMLElement).closest('.nav,.item button:not(.grip)')) setMenu(false) }}>
-<h2 className="brand">Tasks</h2>
-<input id="search" type="search" placeholder="Search tasks" value={search} onChange={e => { setSearch(e.target.value); setView('search') }} />
+<nav className={`side ${menu ? 'open' : ''}`} onClick={e => { if ((e.target as HTMLElement).closest('.nav, .item button:not(.grip)')) setMenu(false) }}>
+<h2 className="brand" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 18 }}><img src="./logo.svg" alt="" width={32} height={32} style={{ borderRadius: 8 }} />Personal Task Manager</h2>
+<input id="search" type="search" placeholder="Search tasks" value={search} onChange={e => { setSearch(e.target.value); setView('search') }} onFocus={() => { if (menu) { setMenu(false); setView('search') } }} />
 <Zone id="myday" data={{ list_id: home?.id, group_id: null }}><button className={nav('myday')} onClick={() => setView('myday')}><Icon name="sun" /> My Day</button></Zone>
 {['important', 'planned', 'calendar', 'report', 'trash'].map(k => <button key={k} className={nav(k)} onClick={() => setView(k)}><Icon name={k} /> {smart[k][0]}</button>)}
 <h3 className="side-title">My lists</h3>
@@ -130,7 +132,7 @@ return <DndContext sensors={sensors} collisionDetection={args => pointerWithin({
 <div className="side-foot">
 <NotifyButton />
 <button className="ghost" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /> {theme === 'dark' ? 'Light mode' : 'Dark mode'}</button>
-<button className="ghost" onClick={() => sb.auth.signOut()}>Log out</button>
+<button className="ghost" onClick={() => signOut()}>Log out</button>
 <details><summary>Backup and cleanup</summary>
 <Backup store={store} uid={uid} />
 <button className="danger" onClick={() => ask('Delete completed tasks from all lists?', '', true).then(v => { if (v) { store.wipeDone(); setOpenId(null); setUndo(null) } })}>Delete completed</button>
@@ -148,13 +150,13 @@ return <DndContext sensors={sensors} collisionDetection={args => pointerWithin({
 {!list.is_my_day && <><button className="ghost" onClick={() => rename('lists', list.id, list.name)}>Rename</button>
 <button className="danger" onClick={() => ask('Move this list and its tasks to Trash?', '', true).then(v => { if (v) { store.remove('lists', list.id); setView('myday') } })}>Delete</button></>}
 </div>}
-
 </div>
 {view === 'myday' && <>
 <p className="mut">{weekday(today, true)}, {formatDate(today)}. {total ? `${doneToday} of ${total} done today.` : 'Nothing planned yet.'}</p>
 <div className="bar"><i style={{ width: `${total ? doneToday / total * 100 : 0}%` }} /></div>
 </>}
 </header>
+{view === 'search' && <input className="only-mobile" type="search" autoFocus placeholder="Search tasks" aria-label="Search tasks" value={search} onChange={e => setSearch(e.target.value)} />}
 {view === 'report' && <Report data={store.data} />}
 {view === 'calendar' && <Calendar tasks={tasks} open={setOpenId} />}
 {view === 'trash' && <Trash store={store} />}
@@ -197,9 +199,14 @@ return <Zone key={g.id} id={'g:' + g.id} data={{ list_id: list.id, group_id: g.i
 {suggestions.map(t => <button key={t.id} className="suggest" onClick={() => store.edit('tasks', t.id, { my_day_date: today })}>+ {t.title}</button>)}
 </section>}
 </main>
-<div className="tabs">{([['myday', 'sun', 'My Day'], ['important', 'important', 'Important'], ['planned', 'planned', 'Planned'], ['calendar', 'calendar', 'Calendar']] as const).map(([id, icon, name]) =>
-<button key={id} aria-current={view === id ? 'page' : undefined} onClick={() => { setView(id); setMenu(false); setOpenId(null) }}><Icon name={icon} />{name}</button>)}
-<button aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name="menu" />Lists</button></div>
+<nav className="tabs" aria-label="Main">
+{[['myday', 'My Day', 'sun'], ['important', 'Important', 'important'], ['planned', 'Planned', 'planned'], ['calendar', 'Calendar', 'calendar']].map(([id, name, icon]) => {
+const button = <button key={id} aria-current={!menu && view === id ? 'page' : undefined} onClick={() => { setView(id); setMenu(false) }}><Icon name={icon} />{name}</button>
+// on small screens the My Day tab also accepts dragged tasks
+return id === 'myday' ? <Zone key={id} id="myday-tab" data={{ list_id: home?.id, group_id: null }}>{button}</Zone> : button
+})}
+<button aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name="menu" />Menu</button>
+</nav>
 </div>
 <Dialogs />
 {open && <Detail key={open.id} task={open} store={store} close={() => setOpenId(null)} onDelete={() => remove(open)} />}

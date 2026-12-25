@@ -1,27 +1,32 @@
-import { useEffect, useState } from 'react'
-import { Data } from './lib'
-const api = `${import.meta.env.BASE_URL}api/push`
-// Sends upcoming reminders to the local push server. Does nothing where there is none (e.g. GitHub Pages).
-export function usePush(data: Data, loading: boolean) {
-const [granted, setGranted] = useState(false)
-useEffect(() => {
-const check = () => setGranted('Notification' in window && Notification.permission === 'granted')
-check()
-const t = setInterval(check, 3000)
-return () => clearInterval(t)
-}, [])
-useEffect(() => {
-if (loading || !granted || !('serviceWorker' in navigator) || !('PushManager' in window)) return
-const sync = async () => {
-const res = await fetch(`${api}/key`)
-if (!res.ok) return
-const { key } = await res.json()
-const reg = await navigator.serviceWorker.ready
-const sub = await reg.pushManager.getSubscription() ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
-const reminders = data.tasks.filter(t => t.reminder_at && !t.is_completed && new Date(t.reminder_at).getTime() > Date.now())
-.map(t => { const at = new Date(t.reminder_at!).getTime(); return { at, title: t.title, tag: `reminded:${t.id}:${at}` } })
-await fetch(`${api}/sync`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sub, reminders }) })
+// Web Push: lets the server notify this browser even when the site is closed
+import { sb } from './lib'
+
+const VAPID = import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined
+let endpoint = ''
+let cache = { at: 0, ok: false }
+
+export async function registerPush() {
+if (!VAPID || !('serviceWorker' in navigator) || !('PushManager' in window) || Notification.permission !== 'granted') return
+const worker = await navigator.serviceWorker.ready
+const key = Uint8Array.from(atob(VAPID.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))
+const sub = await worker.pushManager.getSubscription() ?? await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
+const { error } = await sb.rpc('register_device', { p_token: sub.endpoint, p_kind: 'web', p_data: sub.toJSON(), p_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone })
+if (error) throw error
+endpoint = sub.endpoint
+cache.at = 0
 }
-sync().catch(() => {})
-}, [data, loading, granted])
+
+/** True only if this browser is registered AND the server job ran in the last 5 minutes */
+export async function serverPush() {
+if (!endpoint) return false
+if (Date.now() - cache.at < 60000) return cache.ok
+const { data } = await sb.from('push_status').select('last_run').maybeSingle()
+cache = { at: Date.now(), ok: !!data && Date.now() - Date.parse(data.last_run) < 300000 }
+return cache.ok
+}
+
+export async function signOut() {
+if (endpoint) await sb.from('push_devices').delete().eq('token', endpoint)
+endpoint = ''
+await sb.auth.signOut()
 }

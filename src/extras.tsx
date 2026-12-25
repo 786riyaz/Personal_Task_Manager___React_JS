@@ -1,3 +1,4 @@
+import { registerPush, serverPush } from './push'
 import { useEffect, useState } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -11,21 +12,26 @@ className={`item flex items-center ${active ? 'on' : ''} ${s.isOver ? 'outline-2
 <button className="flex-1 text-left py-2" onClick={open}><span className="inline-block w-3 h-3 rounded-full mr-2" style={{ background: hue(list.id) }} />{list.name}</button>
 </div>
 }
-// Shown via the service worker (required on Android); falls back to the page API
 export async function notify(title: string, body: string, tag: string) {
-const options = { body, tag, icon: `${import.meta.env.BASE_URL}icon-192.png`, badge: `${import.meta.env.BASE_URL}icon-192.png` }
-const reg = await navigator.serviceWorker?.getRegistration()
-if (reg) await reg.showNotification(title, options); else new Notification(title, options)
+const options = { body, tag, icon: './icon-192.png' }
+title = `Personal Task Manager: ${title}`
+// Android browsers only allow notifications through the service worker
+const worker = await navigator.serviceWorker?.getRegistration()
+if (worker?.active) await worker.showNotification(title, options)
+else new Notification(title, options)
 }
 const DAY = 864e5
 // Fires while the app is running (open or in the background); missed ones show on return
-export function useReminders(data: Data) {
+export function useReminders(data: Data, uid: string) {
+useEffect(() => { registerPush().catch(e => console.warn('Push registration', e)) }, [uid])
 useEffect(() => {
 const busy = new Set<string>()
 const fire = async (key: string, title: string, body: string, fallback: boolean) => {
 if (localStorage.getItem(key) || busy.has(key)) return
 busy.add(key)
 try {
+// when the server is sending push messages, it delivers this one (no duplicates)
+if (await serverPush()) { localStorage.setItem(key, '1'); return }
 if ('Notification' in window && Notification.permission === 'granted') await notify(title, body, key)
 else if (fallback) alert(`${title}: ${body}`)
 else return
@@ -54,10 +60,11 @@ const [state, setState] = useState(supported ? Notification.permission : 'denied
 const click = async () => {
 const p = await Notification.requestPermission()
 setState(p)
-if (p === 'granted') notify('Notifications are on', 'You will be alerted for reminders and due times.', 'test').catch(() => alert('Could not show a notification on this device.'))
+if (p === 'granted') registerPush().catch(e => console.warn('Push registration', e))
+if (p === 'granted') notify('Notifications are on', 'You will be alerted for reminders and due times.', 'test').catch(e => alert('Could not show a notification: ' + e.message))
 }
-if (!supported) return <p className="mut text-sm">Notifications are not supported here. On iPhone, add the app to your Home Screen first.</p>
-if (state === 'denied') return <p className="mut text-sm">Notifications are blocked. Allow them in your browser's site settings.</p>
+if (!supported) return <p className="mut text-sm">Notifications are not supported here.</p>
+if (state === 'denied') return <p className="mut text-sm">Notifications are blocked. Allow them in your system settings.</p>
 return <button className="ghost" onClick={click}>{state === 'granted' ? 'Send test notification' : 'Enable notifications'}</button>
 }
 export function Report({ data }: { data: Data }) {
