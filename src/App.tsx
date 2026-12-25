@@ -1,4 +1,5 @@
 import { signOut } from './push'
+import { PasswordInput } from './PasswordInput'
 import { useEffect, useState } from 'react'
 import { DndContext, DragEndEvent, PointerSensor, KeyboardSensor, useSensor, useSensors, pointerWithin } from '@dnd-kit/core'
 import { SortableContext, arrayMove, verticalListSortingStrategy, rectSortingStrategy, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
@@ -21,7 +22,7 @@ return <form className="hero w-[min(92vw,22rem)] mx-auto mt-20 flex flex-col gap
 <img src="./logo.svg" alt="" width={72} height={72} className="rounded-2xl" />
 <h1 className="text-3xl font-extrabold">Personal Task Manager</h1><p className="mut mb-2">Plan your day, one task at a time.</p>
 <input type="email" required placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} />
-<input type="password" required minLength={6} placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} />
+<PasswordInput required minLength={6} placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} />
 <button className="btn">Log in</button>
 <button type="button" className="ghost" onClick={e => { if (e.currentTarget.form!.reportValidity()) go(true) }}>Sign up</button>
 <button type="button" className="mut underline" onClick={async () => {

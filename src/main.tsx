@@ -9,6 +9,7 @@ import "@fontsource/plus-jakarta-sans/500.css";
 import "@fontsource/plus-jakarta-sans/700.css";
 import "@fontsource/plus-jakarta-sans/800.css";
 import "./index.css";
+import { PasswordInput } from "./PasswordInput";
 const qc = new QueryClient();
 function NewPassword({ done }: { done: () => void }) {
 const [password, setPassword] = useState("");
@@ -24,7 +25,7 @@ else done();
 }}
 >
 <h1 className="text-2xl font-bold">Set a new password</h1>
-<input type="password" required minLength={6} autoComplete="new-password" placeholder="New password" value={password} onChange={(e) => setPassword(e.target.value)} />
+<PasswordInput required minLength={6} autoComplete="new-password" placeholder="New password" value={password} onChange={(e) => setPassword(e.target.value)} />
 <button className="btn">Save password</button>
 <p role="alert">{msg}</p>
 </form>

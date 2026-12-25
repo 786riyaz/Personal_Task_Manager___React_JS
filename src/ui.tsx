@@ -2,7 +2,7 @@ import { useState, KeyboardEvent } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { useDroppable } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
-import { Task, iso, friendlyDate, formatTime } from './lib'
+import { Task, iso, friendlyDate, formatTime, percentOf } from './lib'
 import { Store } from './data'
 import { DateField, TimeField } from './fields'
 import { Icon } from './icons'
@@ -25,11 +25,13 @@ const today = iso()
 const time = task.due_time?.slice(0, 5)
 const late = !!task.due_date && !task.is_completed && (task.due_date < today || (task.due_date === today && !!time && time < new Date().toTimeString().slice(0, 5)))
 const due = task.due_date && `${late ? 'Overdue: ' : ''}${friendlyDate(task.due_date)}${time ? ', ' + formatTime(time) : ''}`
-const info = [showList && store.data.lists.find(l => l.id === task.list_id)?.name, due, task.repeat_rule].filter(Boolean)
+const part = !task.is_completed && task.progress_total ? `${percentOf(task)}%` : ''
+const info = [showList && store.data.lists.find(l => l.id === task.list_id)?.name, part, due, task.repeat_rule].filter(Boolean)
 return <div ref={s.setNodeRef} style={{ transform: CSS.Translate.toString(s.transform), transition: s.transition, opacity: s.isDragging ? .5 : 1 }}
 className={`task flex gap-2.5 items-start p-2.5 ${task.is_current ? 'now' : ''}`}>
 <button className="mut touch-none cursor-grab" aria-label="Drag task" {...s.attributes} {...s.listeners}><Icon name="grip" /></button>
-<input type="checkbox" className="check mt-0.5" checked={task.is_completed} onChange={() => store.toggle(task)} aria-label="Complete" />
+<input type="checkbox" className="check mt-0.5" checked={task.is_completed} onChange={() => store.toggle(task)} aria-label={part ? `Complete (${part})` : 'Complete'}
+style={part ? { background: `conic-gradient(var(--brand) ${task.progress_done! / task.progress_total! * 100}%, transparent 0)` } : undefined} />
 <button className="flex-1 text-left min-w-0" onClick={open}>
 <div className={`whitespace-pre-wrap break-words ${task.is_completed ? 'line-through mut' : ''}`}>{task.title}</div>
 {task.is_current && <div className="text-xs text-(--now)">Working on now</div>}
@@ -37,6 +39,16 @@ className={`task flex gap-2.5 items-start p-2.5 ${task.is_current ? 'now' : ''}`
 </button>
 <button className={`icon-btn star ${task.is_important ? 'on' : ''}`} aria-label="Important" aria-pressed={task.is_important} onClick={() => store.edit('tasks', task.id, { is_important: !task.is_important })}><Icon name="star" /></button>
 </div>
+}
+// saves when the handle is released, so dragging past 100% does not complete the task
+function ProgressRange({ value, onCommit }: { value: number; onCommit: (v: number) => void }) {
+const [v, setV] = useState(value)
+const commit = (el: HTMLInputElement) => { if (+el.value !== value) onCommit(+el.value) }
+return <label className="block">
+<span className="flex justify-between mut mb-1"><span>Progress</span><b>{v}%</b></span>
+<input type="range" min={0} max={100} step={10} value={v} aria-valuetext={`${v}%`} className="w-full" style={{ accentColor: 'var(--brand)', padding: 0, border: 0, background: 'transparent' }}
+onChange={e => setV(+e.target.value)} onPointerUp={e => commit(e.currentTarget)} onKeyUp={e => commit(e.currentTarget)} onBlur={e => commit(e.currentTarget)} />
+</label>
 }
 export function Detail({ task, store, close, onDelete }: { task: Task; store: Store; close: () => void; onDelete: () => void }) {
 const [title, setTitle] = useState(task.title)
@@ -53,6 +65,11 @@ set({ is_current: !task.is_current, my_day_date: iso() })
 const rDate = local.slice(0, 10), rTime = local.slice(11, 16)
 const remind = (d: string, t: string) => { if ('Notification' in window) Notification.requestPermission(); set({ reminder_at: d ? new Date(`${d}T${t || '09:00'}`).toISOString() : null }) }
 const done = () => { saveTitle(); close() }
+const progress = percentOf(task)
+const setProgress = (v: number) => {
+if (v === 100) { if (!task.is_completed) store.toggle(task); return }
+set({ progress_done: v || null, progress_total: v ? 100 : null, ...(task.is_completed && { is_completed: false, completed_at: null }) })
+}
 return <>
 <button className="scrim scrim-detail" aria-label="Close task" onClick={done} />
 <aside className="panel">
@@ -61,6 +78,7 @@ return <>
 {!home && <button className="btn" onClick={() => set(inDay ? { my_day_date: null, is_current: false } : { my_day_date: iso() })}>{inDay ? 'Remove from My Day' : 'Add to My Day'}</button>}
 <label className="mut">List <select value={task.list_id} onChange={e => set({ list_id: e.target.value, group_id: null })}>{store.data.lists.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
 {!task.is_completed && <button className="btn" onClick={current}>{task.is_current ? 'Stop working on this' : 'Work on this now'}</button>}
+<ProgressRange key={progress} value={progress} onCommit={setProgress} />
 <div className="row"><span>Due date</span><DateField label="Due date" value={task.due_date ?? ''} onChange={v => set({ due_date: v || null, ...(!v && { due_time: null }) })} /></div>
 <div className="row"><span>Time</span><TimeField label="Due time" value={task.due_time?.slice(0, 5) ?? ''} onChange={v => set({ due_time: v || null, due_date: task.due_date ?? iso() })} /></div>
 <div className="row"><span>Remind me</span><div className="stack"><DateField label="Reminder date" value={rDate} onChange={v => remind(v, rTime)} /><TimeField label="Reminder time" value={rTime} onChange={v => remind(rDate || (v && iso()), v)} /></div></div>

@@ -92,7 +92,7 @@ const done = !t.is_completed
 edit('tasks', t.id, { is_completed: done, completed_at: done ? new Date().toISOString() : null, is_current: false, ...(done && { repeat_rule: null }) })
 if (done && t.repeat_rule) {
 const { id: _, created_at, updated_at, user_id, ...copy } = t as any
-const id = newTask({ ...copy, due_date: nextDate(t.due_date ?? iso(), t.repeat_rule), reminder_at: null, my_day_date: null, is_current: false, position: Date.now() })
+const id = newTask({ ...copy, due_date: nextDate(t.due_date ?? iso(), t.repeat_rule), reminder_at: null, my_day_date: null, is_current: false, position: Date.now(), ...('progress_done' in copy && { progress_done: null, progress_total: null }) })
 q.data!.subtasks.filter(s => s.task_id === t.id).forEach(s => add('subtasks', { task_id: id, title: s.title, is_completed: false, position: s.position }))
 }
 }
