@@ -1,3 +1,4 @@
+import { useState, type InputHTMLAttributes } from 'react'
 import { formatDate } from './lib'
 import { Icon } from './icons'
 // Native date picker underneath, DD-MMM-YYYY on top (native inputs follow the device locale)
@@ -20,4 +21,19 @@ return <span className="time-field" role="group" aria-label={label}>
 {!value && <option value="">--</option>}{Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0')).map(m => <option key={m}>{m}</option>)}</select>
 <select aria-label={`${label} AM or PM`} value={half} onChange={e => emit(hour, minute, e.target.value)}><option>AM</option><option>PM</option></select>
 </span>
+}
+
+export function PasswordField(props: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+  const [show, setShow] = useState(false)
+  const label = show ? 'Hide password' : 'Show password'
+  return <span className="relative block">
+    <input {...props} type={show ? 'text' : 'password'} className="w-full !pr-11" />
+    <button type="button" aria-label={label} title={label} aria-pressed={show} onClick={() => setShow(!show)}
+      className="mut absolute right-1 top-1/2 -translate-y-1/2 grid place-items-center w-8 h-8">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" />
+        {show && <path d="M3 3l18 18" />}
+      </svg>
+    </button>
+  </span>
 }

@@ -445,3 +445,7 @@ flowchart LR
 ## Developer
 
 **Riyaz Pathan** · [github.com/786riyaz](https://github.com/786riyaz)
+
+## Desktop app features
+This version has the same features as the Electron app and uses the same database. Run the desktop app's SQL files
+(005 to 007) if you have not, then `supabase/008_push_snooze.sql`, and redeploy the `send-reminders` function.

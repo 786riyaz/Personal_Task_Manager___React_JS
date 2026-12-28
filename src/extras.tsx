@@ -2,8 +2,9 @@ import { registerPush, serverPush } from './push'
 import { useEffect, useState } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Data, List, iso, shift, formatDate, formatTime } from './lib'
+import { Data, List, iso, shift, formatDate, formatTime, taskDays, onToday, occurs } from './lib'
 import { Icon } from "./icons"
+import { isQuiet, summaryDue } from './quiet'
 export function ListItem({ list, active, open }: { list: List; active: boolean; open: () => void }) {
 const s = useSortable({ id: 'list:' + list.id, data: { list_id: list.id, group_id: null } })
 return <div ref={s.setNodeRef} style={{ transform: CSS.Translate.toString(s.transform), transition: s.transition }}
@@ -13,17 +14,28 @@ className={`item flex items-center ${active ? 'on' : ''} ${s.isOver ? 'outline-2
 </div>
 }
 export async function notify(title: string, body: string, tag: string) {
-const options = { body, tag, icon: './icon-192.png' }
-title = `Personal Task Manager: ${title}`
+const [kind, taskId] = tag.split(':')
+const task = ['reminded', 'due', 'snoozed'].includes(kind) ? taskId : undefined
+const options: any = { body, tag, icon: './icon-192.png', data: { taskId: task }, actions: task ? [{ action: 'done', title: 'Mark complete' }, { action: 'snooze', title: 'Snooze 10 min' }] : [] }
 // Android browsers only allow notifications through the service worker
 const worker = await navigator.serviceWorker?.getRegistration()
-if (worker?.active) await worker.showNotification(title, options)
-else new Notification(title, options)
+if (worker?.active) await worker.showNotification(`Personal Task Manager: ${title}`, options)
+else new Notification(`Personal Task Manager: ${title}`, { body, tag })
 }
 const DAY = 864e5
 // Fires while the app is running (open or in the background); missed ones show on return
 export function useReminders(data: Data, uid: string) {
-useEffect(() => { registerPush().catch(e => console.warn('Push registration', e)) }, [uid])
+useEffect(() => {
+const register = () => registerPush().catch(e => console.warn('Push registration', e))
+register()
+// on by default: browsers only allow the permission question after a click or tap
+if (!('Notification' in window) || Notification.permission !== 'default') return
+const ask = () => { remove(); Notification.requestPermission().then(p => { if (p === 'granted') register() }) }
+const remove = () => { window.removeEventListener('click', ask, true); window.removeEventListener('keydown', ask, true) }
+window.addEventListener('click', ask, true)
+window.addEventListener('keydown', ask, true)
+return remove
+}, [uid])
 useEffect(() => {
 const busy = new Set<string>()
 const fire = async (key: string, title: string, body: string, fallback: boolean) => {
@@ -38,14 +50,41 @@ else return
 localStorage.setItem(key, '1')
 } catch (e) { console.error('Notification failed', e) } finally { busy.delete(key) }
 }
-const check = () => data.tasks.forEach(t => {
-if (t.is_completed) return
+function check() {
+if (isQuiet()) return // held back, then shown when quiet hours end
+const today = iso()
+if (summaryDue()) {
+const due = data.tasks.filter(t => !t.is_completed && (t.repeat_rule ? onToday(t, today) && !t.skip_dates?.includes(today) : !!t.due_date && t.due_date <= today))
+if (due.length) fire(`summary-${today}`, `${due.length} ${due.length === 1 ? 'task' : 'tasks'} due today`, due.slice(0, 5).map(t => t.title.split('\n')[0]).join('\n') + (due.length > 5 ? `\n+${due.length - 5} more` : ''), false)
+}
+checkTasks()
+}
+const checkTasks = () => data.tasks.forEach(t => {
+const snooze = 'snooze:' + t.id, until = Number(localStorage.getItem(snooze))
+if (t.is_completed) { if (until) localStorage.removeItem(snooze); return }
 const now = Date.now()
+if (until && until <= now) {
+const key = `snoozed:${t.id}:${until}`
+// cleared only once shown, unless it was snoozed again meanwhile
+fire(key, 'Snoozed reminder', t.title, true).then(() => { if (localStorage.getItem(key) && Number(localStorage.getItem(snooze)) === until) localStorage.removeItem(snooze) })
+}
 const remind = t.reminder_at ? new Date(t.reminder_at).getTime() : 0
 if (remind && remind <= now) fire(`reminded:${t.id}:${remind}`, 'Reminder', t.title, true)
-if (t.due_date && t.due_time) {
-const due = new Date(`${t.due_date}T${t.due_time.slice(0, 5)}`).getTime()
-if (due <= now && now - due < DAY && due !== remind) fire(`due:${t.id}:${due}`, `Due at ${formatTime(t.due_time)}`, t.title, false)
+// a missing date means today, a missing time means 12:00 AM
+if (t.repeat_rule) {
+const today = iso(), days = taskDays(t, today)
+if (t.skip_dates?.includes(today)) return
+const when = (time?: string | null) => new Date(`${today}T${time?.slice(0, 5) ?? '00:00'}`).getTime()
+const due = onToday(t, today) ? when(t.due_time) : 0
+if (due && due <= now) fire(`due:${t.id}:${due}`, `Due at ${formatTime(t.due_time?.slice(0, 5) ?? '00:00')}`, t.title, false)
+if ((t.remind_time || t.remind_days?.length) && occurs(t.repeat_rule, t.remind_days?.length ? t.remind_days : days, today)) {
+const ts = when(t.remind_time)
+if (ts <= now && ts !== due) fire(`reminded:${t.id}:${ts}`, 'Reminder', t.title, true)
+}
+} else if (t.due_date || t.due_time) {
+const time = t.due_time?.slice(0, 5) ?? '00:00'
+const due = new Date(`${t.due_date ?? iso()}T${time}`).getTime()
+if (due <= now && now - due < DAY && due !== remind) fire(`due:${t.id}:${due}`, `Due at ${formatTime(time)}`, t.title, false)
 }
 })
 check()
