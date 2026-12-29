@@ -15,7 +15,7 @@
 
 ### [Open the live app](https://786riyaz.github.io/Personal_Task_Manager___React_JS/)
 
-**Personal Task Manager on every platform:** [Web](https://786riyaz.github.io/Personal_Task_Manager___React_JS/) · [Windows](https://github.com/786riyaz/Personal_Task_Manager___ElectronJS/releases/tag/v1.4.4) · [Android APK](https://github.com/786riyaz/Personal_Task_Manager___React_Native/releases/tag/v1.2.1)
+**Personal Task Manager on every platform:** [Web](https://786riyaz.github.io/Personal_Task_Manager___React_JS/) · [Windows](https://github.com/786riyaz/Personal_Task_Manager___ElectronJS/releases/latest) · [Android APK](https://github.com/786riyaz/Personal_Task_Manager___React_Native/releases/latest)
 
 </div>
 
@@ -432,8 +432,8 @@ Every app has a **Get App** menu that links to the others. All of them use the s
 | Platform | Get it | Source |
 |---|---|---|
 | **Web** (this project) | [Open the app](https://786riyaz.github.io/Personal_Task_Manager___React_JS/) | [Repository](https://github.com/786riyaz/Personal_Task_Manager___React_JS) |
-| Windows | [Download v1.4.4](https://github.com/786riyaz/Personal_Task_Manager___ElectronJS/releases/tag/v1.4.4) | [Repository](https://github.com/786riyaz/Personal_Task_Manager___ElectronJS) |
-| Android | [Download APK v1.2.1](https://github.com/786riyaz/Personal_Task_Manager___React_Native/releases/tag/v1.2.1) | [Repository](https://github.com/786riyaz/Personal_Task_Manager___React_Native) |
+| Windows | [Download latest installer](https://github.com/786riyaz/Personal_Task_Manager___ElectronJS/releases/latest) | [Repository](https://github.com/786riyaz/Personal_Task_Manager___ElectronJS) |
+| Android | [Download latest APK](https://github.com/786riyaz/Personal_Task_Manager___React_Native/releases/latest) | [Repository](https://github.com/786riyaz/Personal_Task_Manager___React_Native) |
 
 ```mermaid
 flowchart LR

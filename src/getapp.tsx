@@ -4,8 +4,8 @@ import { createPortal } from 'react-dom'
 
 export const APPS = [
   { platform: 'Web', name: 'Personal Task Manager Web', url: 'https://786riyaz.github.io/Personal_Task_Manager___React_JS/' },
-  { platform: 'Windows', name: 'Personal Task Manager Windows', url: 'https://github.com/786riyaz/Personal_Task_Manager___ElectronJS/releases/tag/v1.4.4' },
-  { platform: 'Android', name: 'Personal Task Manager APK', url: 'https://github.com/786riyaz/Personal_Task_Manager___React_Native/releases/tag/v1.2.1' },
+  { platform: 'Windows', name: 'Personal Task Manager Windows', url: 'https://github.com/786riyaz/Personal_Task_Manager___ElectronJS/releases/latest' },
+  { platform: 'Android', name: 'Personal Task Manager APK', url: 'https://github.com/786riyaz/Personal_Task_Manager___React_Native/releases/latest' },
 ]
 
 export function GetApp() {
