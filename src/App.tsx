@@ -1,3 +1,4 @@
+import { GetApp } from './getapp'
 import { Draggable, DraftSubtasks } from './subtasks'
 import { Schedule, Plan } from './regular'
 import { PasswordField } from './fields'
@@ -173,6 +174,7 @@ return <DndContext sensors={sensors} collisionDetection={args => pointerWithin({
 <button className="ghost" onClick={newList}><Icon name="plus" /> New list</button>
 {!others.length && <button className="btn" onClick={() => ['Work', 'Personal', 'Grocery', 'Learning', 'Entertainment'].forEach((name, i) => store.add('lists', { name, position: i }))}>Add default lists</button>}
 <div className="side-foot">
+<GetApp />
 <button className={nav('settings')} onClick={() => setView('settings')}>Settings</button>
 </div>
 </nav>
