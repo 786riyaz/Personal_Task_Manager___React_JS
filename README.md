@@ -15,8 +15,7 @@
 ![Supabase](https://img.shields.io/badge/Supabase-Backend-3FCF8E?logo=supabase&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-Installable-5A0FC8?logo=pwa&logoColor=white)
 
-### [Open the live app](https://786riyaz.github.io/Personal_Task_Manager___React_JS/)
-
+### [Open the live app](https://786riyaz.github.io/Personal_Task_Manager___React_JS/) · [Windows installer](https://github.com/786riyaz/Personal_Task_Manager___ElectronJS/releases/latest) · [Android APK](https://github.com/786riyaz/Personal_Task_Manager___React_Native/releases/latest)
 </div>
 
 ---
